@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { loginSchema } from "@keyrush/shared";
 import { logIn } from "../api/auth";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import "./landing.css";
 import "./auth.css";
 import "./login.css";
@@ -18,6 +18,8 @@ const LogIn = () => {
     email: "",
     password: "",
   });
+
+  const location = useLocation();
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -68,7 +70,7 @@ const LogIn = () => {
       const user = await logIn(result.data);
 
       dispatch(signedIn(user));
-      navigate("/dashboard");
+      navigate(location.state?.from?.pathname ?? "/dashboard", { replace: true });
     } catch (error) {
       if (Object.keys(error?.details || {}).length > 0) {
         setFieldErrors(error.details);

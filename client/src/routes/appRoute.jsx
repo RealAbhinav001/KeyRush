@@ -4,6 +4,7 @@ import SignUp from "../pages/signup";
 import LogIn from "../pages/logIn";
 import Dashboard from "../pages/dashboard";
 import NotFound from "../pages/notFound";
+import ProtectedRoute from "../components/ProtectedRoute";
 
 const AppRoutes = () => {
   return (
@@ -14,7 +15,9 @@ const AppRoutes = () => {
 
       <Route path="/login" element={<LogIn />} />
 
-      <Route path="/dashboard" element={<Dashboard />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>
