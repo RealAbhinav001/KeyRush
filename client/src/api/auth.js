@@ -41,3 +41,11 @@ export const getMe = async () => {
 
   return response.data.user;
 };
+
+export const logOut = async () => {
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    setAccessToken(null);
+  }
+};

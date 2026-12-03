@@ -2,10 +2,30 @@ import { useSelector } from "react-redux";
 import { Link } from "react-router";
 import "./landing.css";
 import "./dashboard.css";
+import { logOut } from "../api/auth";
+import { signedOut } from "../features/auth/authSlice";
+import { useDispatch } from "react-redux";
+import { useState } from "react";
 
 const Dashboard = () => {
   const username = useSelector((state) => state.auth.user?.username);
   const name = username || "racer";
+  const dispatch = useDispatch();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleClick = async () => {
+    if (isSubmitting) return;
+    try {
+      setIsSubmitting(true);
+
+      await logOut();
+    } catch {
+      // Sign out on this device even if the server can't be reached
+    } finally {
+      dispatch(signedOut());
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="kr3 kr3-db">
@@ -14,7 +34,17 @@ const Dashboard = () => {
           <span className="kr3-logo-mark" aria-hidden="true" />
           Keyrush
         </Link>
-        <span className="kr3-db-chip-plate">{name}</span>
+        <div className="kr3-db-account">
+          <span className="kr3-db-chip-plate">{name}</span>
+          <button
+            className="kr3-db-logout"
+            onClick={handleClick}
+            disabled={isSubmitting}
+            type="button"
+          >
+            Log out
+          </button>
+        </div>
       </header>
 
       <main className="kr3-db-scene">

@@ -46,6 +46,39 @@
   box-shadow: 0.2rem 0.2rem 0 var(--purple);
 }
 
+.kr3-db-account {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.kr3-db-logout {
+  flex: none;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.kr3-db-logout:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.kr3-db-logout:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* ---------- The scene ---------- */
 .kr3-db-scene {
   position: relative;
