@@ -6,8 +6,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node src/server.js",
     "lint": "eslint ."
   },
   "keywords": [],
