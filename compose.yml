@@ -11,6 +11,14 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - server
 
   mongo:
     image: mongo:8.0
