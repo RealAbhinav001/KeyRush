@@ -8,7 +8,7 @@
     "dev": "pnpm --parallel -r dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
-    "db:up": "docker compose up -d --wait",
+    "db:up": "docker compose up -d --wait mongo",
     "db:down": "docker compose stop",
     "format:check": "prettier --check .",
     "format": "prettier --write ."
