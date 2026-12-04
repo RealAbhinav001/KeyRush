@@ -8,6 +8,7 @@ import cookieParser from "cookie-parser";
 import userRouter from "./routes/userRoutes.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(requestContextMiddleware);
 app.use(requestLogger);
