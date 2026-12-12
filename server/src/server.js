@@ -2,6 +2,17 @@ import app from "./app.js";
 import connectDB, { disconnectDB } from "./config/db.js";
 import logger from "./config/logger.js";
 import { env } from "./config/env.js";
+import { createServer } from "node:http";
+import { setUpSocket } from "./socket/index.js";
+
+const httpServer = createServer(app);
+
+const io = setUpSocket(httpServer);
+
+httpServer.on("error", (error) => {
+  logger.fatal(error, "Failed to start server");
+  process.exit(1);
+});
 
 const PORT = env.PORT;
 
@@ -22,12 +33,7 @@ let isShuttingDown = false;
 const startUp = async () => {
   try {
     await connectDB();
-    server = app.listen(PORT, (error) => {
-      if (error) {
-        logger.fatal(error, "Failed to start server");
-        process.exit(1);
-      }
-
+    server = httpServer.listen(PORT, () => {
       logger.info(`Keyrush server running at http://localhost:${PORT}`);
     });
   } catch (error) {
@@ -43,7 +49,7 @@ const shutdown = async (signal) => {
   logger.info(`${signal} received. Starting graceful shutdown...`);
 
   if (server) {
-    server.close((err) => {
+    io.close((err) => {
       if (err) {
         logger.fatal(err, "Error During Resource Cleanup");
         process.exit(1);
