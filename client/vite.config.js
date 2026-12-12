@@ -12,6 +12,10 @@ export default defineConfig(({ mode }) => {
           target: `http://localhost:${env.API_PORT}`,
           changeOrigin: true,
         },
+        "/socket.io": {
+          target: `http://localhost:${env.API_PORT}`,
+          ws: true,
+        },
       },
     },
   };

@@ -9,6 +9,11 @@ const httpServer = createServer(app);
 
 const io = setUpSocket(httpServer);
 
+httpServer.on("error", (error) => {
+  logger.fatal(error, "Failed to start server");
+  process.exit(1);
+});
+
 const PORT = env.PORT;
 
 const shutdownDataBase = async () => {
@@ -28,12 +33,7 @@ let isShuttingDown = false;
 const startUp = async () => {
   try {
     await connectDB();
-    server = httpServer.listen(PORT, (error) => {
-      if (error) {
-        logger.fatal(error, "Failed to start server");
-        process.exit(1);
-      }
-
+    server = httpServer.listen(PORT, () => {
       logger.info(`Keyrush server running at http://localhost:${PORT}`);
     });
   } catch (error) {
