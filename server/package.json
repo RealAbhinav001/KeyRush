@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node src/server.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:seed": "node --env-file-if-exists=.env src/scripts/seed.js"
   },
   "keywords": [],
   "author": "",
