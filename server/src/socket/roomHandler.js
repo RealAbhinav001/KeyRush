@@ -33,4 +33,23 @@ export const registerRoomHandler = (socket) => {
       code: code,
     });
   });
+
+  socket.on("join_room", (code, callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+    if (!rooms.has(code)) {
+      callback({
+        status: false,
+        error: "ROOM_NOT_FOUND",
+      });
+      return
+    }
+    socket.join(code);
+
+    callback({
+      status: true,
+      message: "Joined",
+    });
+  });
 };
