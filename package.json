@@ -9,6 +9,7 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "db:up": "docker compose up -d --wait mongo",
+    "db:seed": "pnpm --filter @keyrush/server db:seed",
     "db:down": "docker compose stop",
     "format:check": "prettier --check .",
     "format": "prettier --write ."
