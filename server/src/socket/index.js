@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import { unauthenticatedError } from "../utils/errors.js";
 import { verifyAccessToken } from "../utils/token.js";
 import { findAuthUser } from "../services/findAuthUser.js";
+import { registerRoomHandler } from "./roomHandler.js";
 import logger from "../config/logger.js";
 
 export const setUpSocket = (httpServer) => {
@@ -30,6 +31,10 @@ export const setUpSocket = (httpServer) => {
         next(newError);
       }
     }
+  });
+
+  io.on("connection", (socket) => {
+    registerRoomHandler(socket);
   });
 
   return io;
