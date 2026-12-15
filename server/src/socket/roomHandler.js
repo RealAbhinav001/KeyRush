@@ -86,12 +86,23 @@ export const registerRoomHandler = (socket, io) => {
     if (!roomCode) {
       return;
     }
+
     const room = rooms.get(roomCode);
+    if(!room){
+      return
+    }
 
     const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
 
     room.players = newPlayer;
 
-    io.to(roomCode).emit("room_players", room.players);
+    if(room.players.length !== 0){
+      io.to(roomCode).emit("room_players", room.players);
+    }
+    else{
+      rooms.delete(roomCode)
+    }
+
+    
   });
 };
