@@ -2,6 +2,7 @@ import logger from "../config/logger.js";
 import { randomCode } from "../utils/generateRoomCode.js";
 
 const rooms = new Map();
+const MAX_PLAYERS = 5;
 
 export const registerRoomHandler = (socket, io) => {
   socket.on("create_room", (mode, callback) => {
@@ -54,8 +55,16 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     const room = rooms.get(code);
-
     const hasPlayer = room.players.some((user) => user.id === socket.user.id);
+
+    if (room.players.length >= MAX_PLAYERS && !hasPlayer) {
+      callback({
+        status: false,
+        error: "ROOM_FULL",
+      });
+      return;
+    }
+
     if (!hasPlayer) {
       room.players.push({
         id: socket.user.id,
