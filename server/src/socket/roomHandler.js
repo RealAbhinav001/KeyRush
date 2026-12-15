@@ -23,7 +23,11 @@ export const registerRoomHandler = (socket) => {
       code = randomCode();
     }
 
-    rooms.set(code, { hostId: socket.user.id, mode: mode });
+    rooms.set(code, {
+      hostId: socket.user.id,
+      mode: mode,
+      players: [{ id: socket.user.id, username: socket.user.username }],
+    });
     socket.join(code);
 
     logger.info(`Room Size is ${rooms.size}`);
@@ -43,7 +47,16 @@ export const registerRoomHandler = (socket) => {
         status: false,
         error: "ROOM_NOT_FOUND",
       });
-      return
+      return;
+    }
+
+    const room = rooms.get(code);
+
+    const hasPlayer = room.players.some((user) => user.id === socket.user.id);
+    if (!hasPlayer) {
+      room.players.push({
+        id: socket.user.id,
+        username: socket.user.username,})
     }
     socket.join(code);
 
