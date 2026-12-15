@@ -80,4 +80,18 @@ export const registerRoomHandler = (socket, io) => {
       message: "Joined",
     });
   });
+
+  socket.on("disconnecting", () => {
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+    if (!roomCode) {
+      return;
+    }
+    const room = rooms.get(roomCode);
+
+    const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
+
+    room.players = newPlayer;
+
+    io.to(roomCode).emit("room_players", room.players);
+  });
 };
