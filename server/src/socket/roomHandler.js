@@ -3,7 +3,7 @@ import { randomCode } from "../utils/generateRoomCode.js";
 
 const rooms = new Map();
 
-export const registerRoomHandler = (socket) => {
+export const registerRoomHandler = (socket, io) => {
   socket.on("create_room", (mode, callback) => {
     if (typeof callback !== "function") {
       return;
@@ -29,6 +29,9 @@ export const registerRoomHandler = (socket) => {
       players: [{ id: socket.user.id, username: socket.user.username }],
     });
     socket.join(code);
+
+    const room = rooms.get(code);
+    io.to(code).emit("room_players", room.players);
 
     logger.info(`Room Size is ${rooms.size}`);
 
@@ -56,9 +59,12 @@ export const registerRoomHandler = (socket) => {
     if (!hasPlayer) {
       room.players.push({
         id: socket.user.id,
-        username: socket.user.username,})
+        username: socket.user.username,
+      });
     }
     socket.join(code);
+
+    io.to(code).emit("room_players", room.players);
 
     callback({
       status: true,

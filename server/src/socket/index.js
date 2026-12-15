@@ -34,7 +34,7 @@ export const setUpSocket = (httpServer) => {
   });
 
   io.on("connection", (socket) => {
-    registerRoomHandler(socket);
+    registerRoomHandler(socket, io);
   });
 
   return io;
