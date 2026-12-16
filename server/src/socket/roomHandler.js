@@ -23,6 +23,23 @@ export const registerRoomHandler = (socket, io) => {
     }
     logger.info(`Room Creating ${socket.user.id}`);
 
+    let isAlready = false;
+    for (const value of rooms.values()) {
+      const isPlayer = value.players.some((play) => play.id === socket.user.id);
+      if (isPlayer) {
+        isAlready = true;
+        break;
+      }
+    }
+
+    if (isAlready) {
+      callback({
+        status: false,
+        error: "ALREADY_IN_ROOM",
+      });
+      return;
+    }
+
     let code = randomCode();
     while (rooms.has(code)) {
       code = randomCode();
@@ -36,6 +53,7 @@ export const registerRoomHandler = (socket, io) => {
     socket.join(code);
 
     const room = rooms.get(code);
+
     io.to(code).emit("room_updated", roomState(room));
 
     logger.info(`Room Size is ${rooms.size}`);
