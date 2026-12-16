@@ -1,27 +1,45 @@
 import { useState } from "react";
-import { createRoom } from "../api/room";
+import { createRoom, joinRoom } from "../api/room";
 
 const Lobby = () => {
   const [mode, setMode] = useState("prose");
-  const [code, setCode] = useState(null);
+  const [created, setCreated] = useState(null);
   const [error, setError] = useState(null);
+  const [joinError, setJoinError] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [typedCode, setTypedCode] = useState("");
 
   const handleCreate = async () => {
     if (isCreating === true) return;
     try {
       setIsCreating(true);
       setError(null);
-      setCode(null);
+      setCreated(null);
       const data = await createRoom(mode);
 
       if (data.status === true) {
-        setCode(data.code);
+        setCreated(data.code);
       } else {
         setError(data.error);
       }
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleJoin = async (e) => {
+    e.preventDefault();
+
+    setJoinError(null);
+
+    if (typedCode.trim() === "") {
+      setJoinError("Room Code is Empty");
+      return;
+    }
+
+    const data = await joinRoom(typedCode.trim());
+    if (data.status === false) {
+      setJoinError(data.error);
     }
   };
 
@@ -36,8 +54,21 @@ const Lobby = () => {
       <button onClick={handleCreate} disabled={isCreating}>
         {isCreating === true ? "Creating" : "Create Room"}
       </button>
-      {code && <div className="codeContainer">{code}</div>}
+      {created && <div className="codeContainer">{created}</div>}
       {error && <div className="errorContainer">{error}</div>}
+
+      <div className="join-Container">
+        <form onSubmit={handleJoin}>
+          <input
+            type="text"
+            placeholder="Enter your Room Code"
+            value={typedCode}
+            onChange={(e) => setTypedCode(e.target.value)}
+          />
+          {joinError && <p>{joinError}</p>}
+          <button type="submit">Join</button>
+        </form>
+      </div>
     </div>
   );
 };
