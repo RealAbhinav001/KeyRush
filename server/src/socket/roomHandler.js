@@ -4,6 +4,16 @@ import { randomCode } from "../utils/generateRoomCode.js";
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 
+const isInAnyRoom = (id) => {
+  for (const value of rooms.values()) {
+    const isPlayer = value.players.some((play) => play.id === id);
+    if (isPlayer) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const roomState = (room) => {
   return { players: room.players, hostId: room.hostId };
 };
@@ -23,16 +33,7 @@ export const registerRoomHandler = (socket, io) => {
     }
     logger.info(`Room Creating ${socket.user.id}`);
 
-    let isAlready = false;
-    for (const value of rooms.values()) {
-      const isPlayer = value.players.some((play) => play.id === socket.user.id);
-      if (isPlayer) {
-        isAlready = true;
-        break;
-      }
-    }
-
-    if (isAlready) {
+    if (isInAnyRoom(socket.user.id)) {
       callback({
         status: false,
         error: "ALREADY_IN_ROOM",
@@ -77,7 +78,18 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     const room = rooms.get(code);
+
     const hasPlayer = room.players.some((user) => user.id === socket.user.id);
+
+    if (!hasPlayer) {
+      if (isInAnyRoom(socket.user.id)) {
+        callback({
+          status: false,
+          error: "ALREADY_IN_ROOM",
+        });
+        return;
+      }
+    }
 
     if (room.players.length >= MAX_PLAYERS && !hasPlayer) {
       callback({
