@@ -105,8 +105,13 @@ export const registerRoomHandler = (socket, io) => {
       return;
     }
 
-
     const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
+
+    if (socket.user.id === room.hostId) {
+      if (newPlayer.length !== 0) {
+        room.hostId = newPlayer[0].id;
+      }
+    }
 
     room.players = newPlayer;
 
