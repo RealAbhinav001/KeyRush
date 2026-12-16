@@ -4,6 +4,10 @@ import { randomCode } from "../utils/generateRoomCode.js";
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 
+const roomState = (room) => {
+  return { players: room.players, hostId: room.hostId };
+};
+
 export const registerRoomHandler = (socket, io) => {
   socket.on("create_room", (mode, callback) => {
     if (typeof callback !== "function") {
@@ -32,7 +36,7 @@ export const registerRoomHandler = (socket, io) => {
     socket.join(code);
 
     const room = rooms.get(code);
-    io.to(code).emit("room_players", room.players);
+    io.to(code).emit("room_updated", roomState(room));
 
     logger.info(`Room Size is ${rooms.size}`);
 
@@ -73,7 +77,7 @@ export const registerRoomHandler = (socket, io) => {
     }
     socket.join(code);
 
-    io.to(code).emit("room_players", room.players);
+    io.to(code).emit("room_updated", roomState(room));
 
     callback({
       status: true,
@@ -116,7 +120,7 @@ export const registerRoomHandler = (socket, io) => {
     room.players = newPlayer;
 
     if (room.players.length !== 0) {
-      io.to(roomCode).emit("room_players", room.players);
+      io.to(roomCode).emit("room_updated", roomState(room));
     } else {
       rooms.delete(roomCode);
     }
