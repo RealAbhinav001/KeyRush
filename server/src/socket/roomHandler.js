@@ -88,21 +88,32 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     const room = rooms.get(roomCode);
-    if(!room){
-      return
+    if (!room) {
+      return;
     }
+
+    const socketIds = [...io.sockets.adapter.rooms.get(roomCode)];
+
+    const stillHere = socketIds.some((id) => {
+      if (id === socket.id) return false;
+      const other = io.sockets.sockets.get(id);
+
+      return other?.user.id === socket.user.id;
+    });
+
+    if (stillHere) {
+      return;
+    }
+
 
     const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
 
     room.players = newPlayer;
 
-    if(room.players.length !== 0){
+    if (room.players.length !== 0) {
       io.to(roomCode).emit("room_players", room.players);
+    } else {
+      rooms.delete(roomCode);
     }
-    else{
-      rooms.delete(roomCode)
-    }
-
-    
   });
 };
