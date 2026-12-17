@@ -172,6 +172,39 @@
   font-size: 1rem;
 }
 
+/* the way into the lobby: a number plate you can press */
+.kr3 .kr3-db-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  margin-top: 0.4rem;
+  padding: 0.35rem 1.5rem 0.45rem;
+  background: var(--text);
+  color: var(--ink);
+  border-radius: 6px;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+  text-decoration: none;
+  transform: skewX(-12deg);
+  box-shadow: 0.35rem 0.35rem 0 var(--purple);
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.kr3 .kr3-db-cta:hover {
+  transform: skewX(-12deg) translate(-2px, -2px);
+  box-shadow: 0.55rem 0.55rem 0 var(--purple);
+}
+
+.kr3 .kr3-db-cta:active {
+  transform: skewX(-12deg) translate(0.3rem, 0.3rem);
+  box-shadow: 0 0 0 var(--purple);
+}
+
 /* ---------- The track ---------- */
 .kr3-db-track {
   /* one unit that follows the window height, so the whole track fits */
