@@ -17,3 +17,7 @@ export const getClockOffset = async () => {
 
   return offset;
 };
+
+export const startRace = () => {
+  return socket.emitWithAck("start_race");
+};
