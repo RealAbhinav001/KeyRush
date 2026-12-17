@@ -172,4 +172,37 @@ export const registerRoomHandler = (socket, io) => {
     handleLeave(socket, io);
     socket.leave(code);
   });
+
+  socket.on("start_race", (callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+
+    const room = rooms.get(roomCode);
+
+    if (!room) {
+      callback({
+        status: false,
+        error: "NOT_IN_ROOM",
+      });
+      return;
+    }
+
+    const isHost = socket.user.id === room.hostId;
+
+    if (!isHost) {
+      callback({
+        status: false,
+        error: "NOT_HOST",
+      });
+      return;
+    }
+
+    callback({
+      status: true,
+      message: "Yes",
+    });
+  });
 };
