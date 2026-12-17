@@ -10,6 +10,8 @@ const PlayerScreen = () => {
   const [joinError, setJoinError] = useState(null);
   const [raceError, setRaceError] = useState(null);
   const [raceStart, setRaceStart] = useState(false);
+  const [passage, setPassage] = useState(null);
+  const [startAt, setStartAt] = useState(null);
   const params = useParams();
   const navigate = useNavigate();
 
@@ -22,6 +24,13 @@ const PlayerScreen = () => {
     };
 
     socket.on("room_updated", roomUpdated);
+
+    const handleRace = (detail) => {
+      setPassage(detail.passage);
+      setStartAt(detail.startAt);
+    };
+
+    socket.on("race_starting", handleRace);
 
     const joiningRoom = async () => {
       setJoinError(null);
@@ -36,6 +45,7 @@ const PlayerScreen = () => {
     return () => {
       socket.emit("leave_room");
       socket.off("room_updated", roomUpdated);
+      socket.off("race_starting", handleRace);
     };
   }, [params.roomCode]);
 
@@ -51,6 +61,7 @@ const PlayerScreen = () => {
     try {
       setRaceStart(true);
       setRaceError(null);
+
       const data = await startRace();
       if (data.status === false) {
         setRaceError(data.error);
@@ -65,6 +76,13 @@ const PlayerScreen = () => {
         <div className="error-container">
           <p>{joinError}</p>
           <button onClick={handleError}>Lobby Page</button>
+        </div>
+      )}
+
+      {passage && (
+        <div className="passageContainer">
+          <p>Start At:{startAt}</p>
+          <p>{passage.text}</p>
         </div>
       )}
 
