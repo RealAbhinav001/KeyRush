@@ -1,5 +1,6 @@
 import logger from "../config/logger.js";
 import { randomCode } from "../utils/generateRoomCode.js";
+import { getRandomPassage } from "../services/getRandomPassage.js";
 
 const rooms = new Map();
 const MAX_PLAYERS = 5;
@@ -173,7 +174,7 @@ export const registerRoomHandler = (socket, io) => {
     socket.leave(code);
   });
 
-  socket.on("start_race", (callback) => {
+  socket.on("start_race", async (callback) => {
     if (typeof callback !== "function") {
       return;
     }
@@ -196,6 +197,19 @@ export const registerRoomHandler = (socket, io) => {
       callback({
         status: false,
         error: "NOT_HOST",
+      });
+      return;
+    }
+
+    try {
+      const passage = await getRandomPassage(room.mode);
+
+      io.to(roomCode).emit("race_starting", passage);
+    } catch (error) {
+      logger.error(error);
+      callback({
+        status: false,
+        error: "INTERNAL_ERROR",
       });
       return;
     }
