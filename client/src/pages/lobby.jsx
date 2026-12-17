@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { createRoom, joinRoom } from "../api/room";
 
 const Lobby = () => {
@@ -8,6 +9,7 @@ const Lobby = () => {
   const [joinError, setJoinError] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
   const [typedCode, setTypedCode] = useState("");
+  const navigate = useNavigate();
 
   const handleCreate = async () => {
     if (isCreating === true) return;
@@ -19,6 +21,7 @@ const Lobby = () => {
 
       if (data.status === true) {
         setCreated(data.code);
+        navigate(`/room/${data.code}`);
       } else {
         setError(data.error);
       }
@@ -40,6 +43,8 @@ const Lobby = () => {
     const data = await joinRoom(typedCode.trim());
     if (data.status === false) {
       setJoinError(data.error);
+    } else {
+      navigate(`/room/${typedCode.trim()}`);
     }
   };
 
