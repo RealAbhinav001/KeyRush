@@ -1,0 +1,175 @@
+import logger from "../config/logger.js";
+import { randomCode } from "../utils/generateRoomCode.js";
+
+const rooms = new Map();
+const MAX_PLAYERS = 5;
+const EMPTY_ROOM_GRACE_MS = 10000;
+
+const isInAnyRoom = (id) => {
+  for (const value of rooms.values()) {
+    const isPlayer = value.players.some((play) => play.id === id);
+    if (isPlayer) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const roomState = (room) => {
+  return { players: room.players, hostId: room.hostId };
+};
+
+const handleLeave = (socket, io) => {
+  const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+  if (!roomCode) {
+    return;
+  }
+
+  const room = rooms.get(roomCode);
+  if (!room) {
+    return;
+  }
+
+  const socketIds = [...io.sockets.adapter.rooms.get(roomCode)];
+
+  const stillHere = socketIds.some((id) => {
+    if (id === socket.id) return false;
+    const other = io.sockets.sockets.get(id);
+
+    return other?.user.id === socket.user.id;
+  });
+
+  if (stillHere) {
+    return;
+  }
+
+  const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
+
+  if (socket.user.id === room.hostId) {
+    if (newPlayer.length !== 0) {
+      room.hostId = newPlayer[0].id;
+    }
+  }
+
+  room.players = newPlayer;
+
+  if (room.players.length !== 0) {
+    io.to(roomCode).emit("room_updated", roomState(room));
+  } else {
+    const timerId = setTimeout(() => {
+      rooms.delete(roomCode);
+    }, EMPTY_ROOM_GRACE_MS);
+
+    rooms.set(roomCode, { ...room, timerId: timerId });
+  }
+};
+
+export const registerRoomHandler = (socket, io) => {
+  socket.on("create_room", (mode, callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+
+    if (mode !== "prose" && mode !== "code") {
+      callback({
+        status: false,
+        error: "INVALID_MODE",
+      });
+      return;
+    }
+    logger.info(`Room Creating ${socket.user.id}`);
+
+    if (isInAnyRoom(socket.user.id)) {
+      callback({
+        status: false,
+        error: "ALREADY_IN_ROOM",
+      });
+      return;
+    }
+
+    let code = randomCode();
+    while (rooms.has(code)) {
+      code = randomCode();
+    }
+
+    rooms.set(code, {
+      hostId: socket.user.id,
+      mode: mode,
+      players: [{ id: socket.user.id, username: socket.user.username }],
+    });
+    socket.join(code);
+
+    const room = rooms.get(code);
+
+    io.to(code).emit("room_updated", roomState(room));
+
+    logger.info(`Room Size is ${rooms.size}`);
+
+    callback({
+      status: true,
+      code: code,
+    });
+  });
+
+  socket.on("join_room", (code, callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+    if (!rooms.has(code)) {
+      callback({
+        status: false,
+        error: "ROOM_NOT_FOUND",
+      });
+      return;
+    }
+
+    const room = rooms.get(code);
+
+    const hasPlayer = room.players.some((user) => user.id === socket.user.id);
+
+    if (!hasPlayer) {
+      if (isInAnyRoom(socket.user.id)) {
+        callback({
+          status: false,
+          error: "ALREADY_IN_ROOM",
+        });
+        return;
+      }
+    }
+
+    if (room.players.length >= MAX_PLAYERS && !hasPlayer) {
+      callback({
+        status: false,
+        error: "ROOM_FULL",
+      });
+      return;
+    }
+
+    if (!hasPlayer) {
+      room.players.push({
+        id: socket.user.id,
+        username: socket.user.username,
+      });
+
+      clearTimeout(room.timerId);
+    }
+    socket.join(code);
+
+    io.to(code).emit("room_updated", roomState(room));
+
+    callback({
+      status: true,
+      message: "Joined",
+    });
+  });
+
+  socket.on("disconnecting", () => {
+    handleLeave(socket, io);
+  });
+
+  socket.on("leave_room", () => {
+    const code = [...socket.rooms].find((id) => id !== socket.id);
+    handleLeave(socket, io);
+    socket.leave(code);
+  });
+};

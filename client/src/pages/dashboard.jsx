@@ -58,7 +58,10 @@ const Dashboard = () => {
               </span>
             ))}
           </div>
-          <p className="kr3-db-status">Multiplayer races open soon. Your slot is saved.</p>
+          <p className="kr3-db-status">Races are open. Start a room or join a friend's.</p>
+          <Link className="kr3-db-cta" to="/lobby">
+            Go to the lobby
+          </Link>
         </div>
 
         {/* The track itself, tilted away from you */}
