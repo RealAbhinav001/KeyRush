@@ -28,7 +28,10 @@ const PlayerScreen = () => {
 
     joiningRoom();
 
-    return () => socket.off("room_updated", roomUpdated);
+    return () => {
+      socket.emit("leave_room");
+      socket.off("room_updated", roomUpdated);
+    };
   }, [params.roomCode]);
 
   const host = players.find((player) => player.id === hostId);
