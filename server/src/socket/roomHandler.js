@@ -5,6 +5,7 @@ import { getRandomPassage } from "../services/getRandomPassage.js";
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 const EMPTY_ROOM_GRACE_MS = 10000;
+const COUNTDOWN_MS = 3000;
 
 const isInAnyRoom = (id) => {
   for (const value of rooms.values()) {
@@ -204,7 +205,9 @@ export const registerRoomHandler = (socket, io) => {
     try {
       const passage = await getRandomPassage(room.mode);
 
-      io.to(roomCode).emit("race_starting", passage);
+      const startAt = Date.now() + COUNTDOWN_MS;
+
+      io.to(roomCode).emit("race_starting", { passage: passage, startAt: startAt });
     } catch (error) {
       logger.error(error);
       callback({
@@ -217,6 +220,18 @@ export const registerRoomHandler = (socket, io) => {
     callback({
       status: true,
       message: "Yes",
+    });
+  });
+
+  socket.on("current_time", (callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+    const time = Date.now();
+
+    callback({
+      status: true,
+      currentTime: time,
     });
   });
 };
