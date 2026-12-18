@@ -495,6 +495,49 @@
   box-shadow: 0 0 0 var(--red);
 }
 
+/* ---------- countdown: the sky heats up, then the lights go out ---------- */
+.kr3 .kr3-rm-scene.is-counting {
+  background:
+    radial-gradient(70% 60% at 50% 8%, rgba(255, 59, 47, 0.24), transparent 70%), var(--night);
+}
+
+.kr3 .kr3-rm-scene.is-counting .kr3-rm-track {
+  opacity: 0.55;
+}
+
+.kr3 .kr3-rm-clock {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-height: 1em;
+  font-family: var(--display);
+  font-size: clamp(5.5rem, 13vw, 8.5rem);
+  font-style: italic;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.kr3 .kr3-rm-clock span {
+  display: block;
+  animation: kr3-rm-clock-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.kr3 .kr3-rm-clock .is-go {
+  color: var(--yellow);
+}
+
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-clock {
+  font-size: clamp(3rem, 7vw, 4.25rem);
+}
+
+@keyframes kr3-rm-clock-in {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
 /* ---------- race view: the passage replaces the grid ---------- */
 .kr3 .kr3-rm-scene.is-racing {
   min-height: 0;
@@ -873,6 +916,11 @@
     min-height: 42rem;
   }
 
+  /* the lights and the number say it; the line would cover the first plate */
+  .kr3 .kr3-rm-scene.is-counting .kr3-rm-status {
+    display: none;
+  }
+
   .kr3-rm-track {
     --u: 15px;
     bottom: calc(1 * var(--u));
@@ -925,7 +973,8 @@
   .kr3-rm-car,
   .kr3-rm-car::before,
   .kr3-rm-veil,
-  .kr3-rm-race {
+  .kr3-rm-race,
+  .kr3-rm-clock span {
     animation: none !important;
     transition: none !important;
   }

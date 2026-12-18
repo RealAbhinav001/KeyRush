@@ -110,8 +110,17 @@ const PlayerScreen = () => {
   // ----- display only -----
   const iAmHost = Boolean(userId) && userId === hostId;
   const filled = players.length;
+  const isCounting = Boolean(passage) && remainingTime !== 0;
+  const isRacing = Boolean(passage) && remainingTime === 0;
+  // waiting: one light per racer. Counting: the pairs fill from the outside in. GO: all out.
+  const isLit = (i) => {
+    if (isRacing) return false;
+    if (isCounting) return remainingTime !== null && Math.abs(i - 2) >= remainingTime - 1;
+    return i < filled;
+  };
   let status;
-  if (passage) status = "The passage is in. Lights out soon.";
+  if (isRacing) status = "Lights out.";
+  else if (isCounting) status = "Hands on the keys. Go when the lights go out.";
   else if (filled === 0) status = "Getting you onto the grid…";
   else if (iAmHost) status = "You're on pole. Start when your friends are in.";
   else status = `Waiting for ${host?.username ?? "the host"} to start the race.`;
@@ -132,25 +141,33 @@ const PlayerScreen = () => {
         </Link>
       </header>
 
-      <main className={`kr3-rm-scene${passage ? " is-racing" : ""}`}>
+      <main
+        className={`kr3-rm-scene${isRacing ? " is-racing" : ""}${isCounting ? " is-counting" : ""}`}
+      >
         <div className="kr3-rm-sky">
-          {/* one light per grid slot: it turns on when a racer takes the slot */}
           <div className="kr3-db-gantry kr3-rm-gantry" aria-hidden="true">
             {Array.from({ length: GRID_SLOTS }, (_, i) => (
-              <span key={i} className={`kr3-rm-light${i < filled ? " is-on" : ""}`}>
+              <span key={i} className={`kr3-rm-light${isLit(i) ? " is-on" : ""}`}>
                 <i />
                 <i />
               </span>
             ))}
           </div>
-          <p className="kr3-rm-count" aria-live="polite">
-            <strong>
-              {filled} of {GRID_SLOTS}
-            </strong>{" "}
-            on the grid
-          </p>
+          {passage ? (
+            <p className="kr3-rm-clock" role="timer" aria-live="assertive">
+              <span key={remainingTime} className={isRacing ? "is-go" : ""}>
+                {isRacing ? "GO" : remainingTime}
+              </span>
+            </p>
+          ) : (
+            <p className="kr3-rm-count" aria-live="polite">
+              <strong>
+                {filled} of {GRID_SLOTS}
+              </strong>{" "}
+              on the grid
+            </p>
+          )}
           <p className="kr3-rm-status">{status}</p>
-          {remainingTime === 0 ? <p>GO</p> : <p>{remainingTime}</p>}
 
           <div className="kr3-rm-start">
             {userId === hostId && !passage?.text && (
