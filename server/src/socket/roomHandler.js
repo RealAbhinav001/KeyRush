@@ -147,6 +147,14 @@ export const registerRoomHandler = (socket, io) => {
       return;
     }
 
+    if (room.isStarted === true && !hasPlayer) {
+      callback({
+        status: false,
+        error: "RACE_STARTED",
+      });
+      return;
+    }
+
     if (!hasPlayer) {
       room.players.push({
         id: socket.user.id,
