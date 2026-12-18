@@ -1,8 +1,14 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { useParams, useNavigate, Link } from "react-router";
 import { socket } from "../api/socket";
 import { joinRoom, startRace } from "../api/room";
 import { useSelector } from "react-redux";
+import { errorText } from "./roomErrors";
+import "./landing.css";
+import "./dashboard.css";
+import "./room.css";
+
+const GRID_SLOTS = 5;
 
 const PlayerScreen = () => {
   const [players, setPlayers] = useState([]);
@@ -70,35 +76,133 @@ const PlayerScreen = () => {
       setRaceStart(false);
     }
   };
+  // ----- display only -----
+  const iAmHost = Boolean(userId) && userId === hostId;
+  const filled = players.length;
+  let status;
+  if (passage) status = "The passage is in. Lights out soon.";
+  else if (filled === 0) status = "Getting you onto the grid…";
+  else if (iAmHost) status = "You're on pole. Start when your friends are in.";
+  else status = `Waiting for ${host?.username ?? "the host"} to start the race.`;
+
   return (
-    <div className="main-container">
-      {joinError && (
-        <div className="error-container">
-          <p>{joinError}</p>
-          <button onClick={handleError}>Lobby Page</button>
-        </div>
-      )}
+    <div className="kr3 kr3-db kr3-rm">
+      <header className="kr3-db-bar">
+        <Link className="kr3-logo" to="/dashboard" aria-label="Keyrush dashboard">
+          <span className="kr3-logo-mark" aria-hidden="true" />
+          Keyrush
+        </Link>
+        <p className="kr3-rm-board">
+          <span className="kr3-rm-board-label">Room</span>
+          <strong className="kr3-rm-board-code">{params.roomCode}</strong>
+        </p>
+        <Link className="kr3-db-logout kr3-rm-leave" to="/lobby">
+          Leave room
+        </Link>
+      </header>
 
-      {passage && (
-        <div className="passageContainer">
-          <p>Start At:{startAt}</p>
-          <p>{passage.text}</p>
-        </div>
-      )}
-
-      <div className="players-container">
-        {players.map((player) => (
-          <div className="player-container" key={player.id}>
-            <p>{player.username}</p>
+      <main className={`kr3-rm-scene${passage ? " is-racing" : ""}`}>
+        <div className="kr3-rm-sky">
+          {/* one light per grid slot: it turns on when a racer takes the slot */}
+          <div className="kr3-db-gantry kr3-rm-gantry" aria-hidden="true">
+            {Array.from({ length: GRID_SLOTS }, (_, i) => (
+              <span key={i} className={`kr3-rm-light${i < filled ? " is-on" : ""}`}>
+                <i />
+                <i />
+              </span>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="host-container">{host?.username}</div>
+          <p className="kr3-rm-count" aria-live="polite">
+            <strong>
+              {filled} of {GRID_SLOTS}
+            </strong>{" "}
+            on the grid
+          </p>
+          <p className="kr3-rm-status">{status}</p>
 
-      <div className="start-container">
-        {raceError && <p>{raceError}</p>}
-        {userId === hostId && <button onClick={handleStartRace}>Start</button>}
-      </div>
+          <div className="kr3-rm-start">
+            {userId === hostId && (
+              <button
+                className="kr3-lb-create kr3-rm-go"
+                onClick={handleStartRace}
+                disabled={raceStart}
+                type="button"
+              >
+                {raceStart ? "Starting…" : "Start the race"}
+              </button>
+            )}
+            {raceError && (
+              <p className="kr3-lb-error" role="alert">
+                {errorText(raceError)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {passage ? (
+          <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
+            <header className="kr3-rm-race-head">
+              <h2 id="rm-race-title" className="kr3-rm-race-title">
+                Your passage
+              </h2>
+              <span className="kr3-rm-race-mode">{passage.mode}</span>
+              <span className="kr3-rm-race-len">{passage.text.length} characters</span>
+            </header>
+            <p className={`kr3-rm-passage${passage.mode === "code" ? " is-code" : ""}`}>
+              {passage.text}
+            </p>
+          </section>
+        ) : (
+          <div className="kr3-rm-track">
+            <span className="kr3-rm-startline" aria-hidden="true" />
+            <ol className="kr3-rm-slots" aria-label="Starting grid">
+              {Array.from({ length: GRID_SLOTS }, (_, i) => {
+                const player = players[i];
+                const isMe = player && player.id === userId;
+                const isHost = player && player.id === hostId;
+                return (
+                  <li
+                    key={player ? player.id : `open-${i}`}
+                    className={`kr3-rm-slot${player ? " is-taken" : ""}${isMe ? " is-you" : ""}`}
+                  >
+                    <span className="kr3-rm-pos">P{i + 1}</span>
+                    {player ? (
+                      <span className="kr3-rm-car">
+                        {isHost && <span className="kr3-rm-host">Host</span>}
+                        <span className="kr3-rm-plate">{player.username}</span>
+                        {isMe && <span className="kr3-sr">(you)</span>}
+                      </span>
+                    ) : (
+                      <span className="kr3-rm-open">Open</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
+      </main>
+
+      {joinError && (
+        <div className="kr3-rm-veil">
+          <div
+            className="kr3-rm-stop"
+            role="alertdialog"
+            aria-labelledby="rm-stop-title"
+            aria-describedby="rm-stop-text"
+          >
+            <h1 id="rm-stop-title" className="kr3-rm-stop-title">
+              You can't get into room {params.roomCode}.
+            </h1>
+            <p id="rm-stop-text" className="kr3-rm-stop-text">
+              {errorText(joinError)}
+            </p>
+            <button className="kr3-lb-create" onClick={handleError} type="button">
+              Back to the lobby
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
