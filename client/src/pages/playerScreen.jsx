@@ -121,7 +121,7 @@ const PlayerScreen = () => {
           <p className="kr3-rm-status">{status}</p>
 
           <div className="kr3-rm-start">
-            {userId === hostId && (
+            {userId === hostId && !passage?.text && (
               <button
                 className="kr3-lb-create kr3-rm-go"
                 onClick={handleStartRace}
