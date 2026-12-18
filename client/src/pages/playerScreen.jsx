@@ -171,7 +171,7 @@ const PlayerScreen = () => {
           </div>
         </div>
 
-        {passage ? (
+        {passage && !remainingTime ? (
           <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
             <header className="kr3-rm-race-head">
               <h2 id="rm-race-title" className="kr3-rm-race-title">
