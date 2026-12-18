@@ -6,6 +6,7 @@ const ERROR_TEXT = {
   ALREADY_IN_ROOM: "You're already in a room. Leave it before you start or join another.",
   INVALID_MODE: "Pick Prose or Code, then try again.",
   NOT_HOST: "Only the host can start the race.",
+  RACE_STARTED: "This race has already started.",
   NOT_IN_ROOM: "You're not in this room any more. Go back to the lobby and join again.",
   INTERNAL_ERROR: "The server couldn't start the race. Try again in a moment.",
 };

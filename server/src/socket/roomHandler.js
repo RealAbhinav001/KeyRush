@@ -202,6 +202,16 @@ export const registerRoomHandler = (socket, io) => {
       return;
     }
 
+    if (room.isStarted) {
+      callback({
+        status: false,
+        error: "RACE_STARTED",
+      });
+      return;
+    }
+
+    room.isStarted = true;
+
     try {
       const passage = await getRandomPassage(room.mode);
 
@@ -209,6 +219,7 @@ export const registerRoomHandler = (socket, io) => {
 
       io.to(roomCode).emit("race_starting", { passage: passage, startAt: startAt });
     } catch (error) {
+      room.isStarted = false;
       logger.error(error);
       callback({
         status: false,
