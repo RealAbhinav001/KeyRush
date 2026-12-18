@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router";
 import { socket } from "../api/socket";
-import { joinRoom, startRace } from "../api/room";
+import { joinRoom, startRace, getClockOffset } from "../api/room";
+
 import { useSelector } from "react-redux";
 import { errorText } from "./roomErrors";
 import "./landing.css";
@@ -9,6 +10,7 @@ import "./dashboard.css";
 import "./room.css";
 
 const GRID_SLOTS = 5;
+const TICK_MS = 100;
 
 const PlayerScreen = () => {
   const [players, setPlayers] = useState([]);
@@ -18,6 +20,8 @@ const PlayerScreen = () => {
   const [raceStart, setRaceStart] = useState(false);
   const [passage, setPassage] = useState(null);
   const [startAt, setStartAt] = useState(null);
+  const [offsetTime, setOffSetTime] = useState(null);
+  const [remainingTime, setRemainingTime] = useState(null);
   const params = useParams();
   const navigate = useNavigate();
 
@@ -41,6 +45,11 @@ const PlayerScreen = () => {
     const joiningRoom = async () => {
       setJoinError(null);
       const data = await joinRoom(params.roomCode);
+      if (data.status === true) {
+        const time = await getClockOffset();
+        setOffSetTime(time);
+      }
+
       if (data.status === false) {
         setJoinError(data.error);
       }
@@ -54,6 +63,28 @@ const PlayerScreen = () => {
       socket.off("race_starting", handleRace);
     };
   }, [params.roomCode]);
+
+  useEffect(() => {
+    if (!startAt) return;
+
+    const intervalRef = setInterval(() => {
+      const time = Date.now();
+
+      const startTime = time + offsetTime;
+
+      const timeLeft = startAt - startTime;
+      if (timeLeft <= 0) {
+        setRemainingTime(0);
+        clearInterval(intervalRef);
+      } else {
+        setRemainingTime(timeLeft);
+      }
+    }, TICK_MS);
+
+    return () => {
+      clearInterval(intervalRef);
+    };
+  }, [startAt, offsetTime]);
 
   const host = players.find((player) => player.id === hostId);
 
@@ -119,6 +150,7 @@ const PlayerScreen = () => {
             on the grid
           </p>
           <p className="kr3-rm-status">{status}</p>
+          <p>{remainingTime}</p>
 
           <div className="kr3-rm-start">
             {userId === hostId && !passage?.text && (
