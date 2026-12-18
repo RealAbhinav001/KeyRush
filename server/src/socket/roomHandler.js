@@ -1,9 +1,11 @@
 import logger from "../config/logger.js";
 import { randomCode } from "../utils/generateRoomCode.js";
+import { getRandomPassage } from "../services/getRandomPassage.js";
 
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 const EMPTY_ROOM_GRACE_MS = 10000;
+const COUNTDOWN_MS = 3000;
 
 const isInAnyRoom = (id) => {
   for (const value of rooms.values()) {
@@ -145,6 +147,14 @@ export const registerRoomHandler = (socket, io) => {
       return;
     }
 
+    if (room.isStarted === true && !hasPlayer) {
+      callback({
+        status: false,
+        error: "RACE_STARTED",
+      });
+      return;
+    }
+
     if (!hasPlayer) {
       room.players.push({
         id: socket.user.id,
@@ -171,5 +181,76 @@ export const registerRoomHandler = (socket, io) => {
     const code = [...socket.rooms].find((id) => id !== socket.id);
     handleLeave(socket, io);
     socket.leave(code);
+  });
+
+  socket.on("start_race", async (callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+
+    const room = rooms.get(roomCode);
+
+    if (!room) {
+      callback({
+        status: false,
+        error: "NOT_IN_ROOM",
+      });
+      return;
+    }
+
+    const isHost = socket.user.id === room.hostId;
+
+    if (!isHost) {
+      callback({
+        status: false,
+        error: "NOT_HOST",
+      });
+      return;
+    }
+
+    if (room.isStarted) {
+      callback({
+        status: false,
+        error: "RACE_STARTED",
+      });
+      return;
+    }
+
+    room.isStarted = true;
+
+    try {
+      const passage = await getRandomPassage(room.mode);
+
+      const startAt = Date.now() + COUNTDOWN_MS;
+
+      io.to(roomCode).emit("race_starting", { passage: passage, startAt: startAt });
+    } catch (error) {
+      room.isStarted = false;
+      logger.error(error);
+      callback({
+        status: false,
+        error: "INTERNAL_ERROR",
+      });
+      return;
+    }
+
+    callback({
+      status: true,
+      message: "Yes",
+    });
+  });
+
+  socket.on("current_time", (callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+    const time = Date.now();
+
+    callback({
+      status: true,
+      currentTime: time,
+    });
   });
 };

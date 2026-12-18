@@ -1,22 +1,31 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router";
-import { useSelector } from "react-redux";
 import { socket } from "../api/socket";
-import { joinRoom } from "../api/room";
+import { joinRoom, startRace, getClockOffset } from "../api/room";
+
+import { useSelector } from "react-redux";
 import { errorText } from "./roomErrors";
 import "./landing.css";
 import "./dashboard.css";
 import "./room.css";
 
-// How many slots the grid shows (matches MAX_PLAYERS on the server)
 const GRID_SLOTS = 5;
+const TICK_MS = 100;
 
 const PlayerScreen = () => {
   const [players, setPlayers] = useState([]);
   const [hostId, setHostId] = useState(null);
   const [joinError, setJoinError] = useState(null);
+  const [raceError, setRaceError] = useState(null);
+  const [raceStart, setRaceStart] = useState(false);
+  const [passage, setPassage] = useState(null);
+  const [startAt, setStartAt] = useState(null);
+  const [offsetTime, setOffSetTime] = useState(null);
+  const [remainingTime, setRemainingTime] = useState(null);
   const params = useParams();
   const navigate = useNavigate();
+
+  const userId = useSelector((state) => state.auth.user?.id);
 
   useEffect(() => {
     const roomUpdated = (details) => {
@@ -26,9 +35,21 @@ const PlayerScreen = () => {
 
     socket.on("room_updated", roomUpdated);
 
+    const handleRace = (detail) => {
+      setPassage(detail.passage);
+      setStartAt(detail.startAt);
+    };
+
+    socket.on("race_starting", handleRace);
+
     const joiningRoom = async () => {
       setJoinError(null);
       const data = await joinRoom(params.roomCode);
+      if (data.status === true) {
+        const time = await getClockOffset();
+        setOffSetTime(time);
+      }
+
       if (data.status === false) {
         setJoinError(data.error);
       }
@@ -39,8 +60,31 @@ const PlayerScreen = () => {
     return () => {
       socket.emit("leave_room");
       socket.off("room_updated", roomUpdated);
+      socket.off("race_starting", handleRace);
     };
   }, [params.roomCode]);
+
+  useEffect(() => {
+    if (!startAt) return;
+
+    const intervalRef = setInterval(() => {
+      const time = Date.now();
+
+      const startTime = time + offsetTime;
+
+      const timeLeft = Math.ceil((startAt - startTime) / 1000);
+      if (timeLeft <= 0) {
+        setRemainingTime(0);
+        clearInterval(intervalRef);
+      } else {
+        setRemainingTime(timeLeft);
+      }
+    }, TICK_MS);
+
+    return () => {
+      clearInterval(intervalRef);
+    };
+  }, [startAt, offsetTime]);
 
   const host = players.find((player) => player.id === hostId);
 
@@ -48,14 +92,37 @@ const PlayerScreen = () => {
     navigate("/lobby");
   };
 
+  const handleStartRace = async () => {
+    if (raceStart) return;
+
+    try {
+      setRaceStart(true);
+      setRaceError(null);
+
+      const data = await startRace();
+      if (data.status === false) {
+        setRaceError(data.error);
+      }
+    } finally {
+      setRaceStart(false);
+    }
+  };
   // ----- display only -----
-  const myId = useSelector((state) => state.auth.user?.id);
-  const iAmHost = Boolean(myId) && myId === hostId;
+  const iAmHost = Boolean(userId) && userId === hostId;
   const filled = players.length;
+  const isCounting = Boolean(passage) && remainingTime !== 0;
+  const isRacing = Boolean(passage) && remainingTime === 0;
+  // waiting: one light per racer. Counting: the pairs fill from the outside in. GO: all out.
+  const isLit = (i) => {
+    if (isRacing) return false;
+    if (isCounting) return remainingTime !== null && Math.abs(i - 2) >= remainingTime - 1;
+    return i < filled;
+  };
   let status;
-  if (filled === 0) status = "Getting you onto the grid…";
-  else if (filled === GRID_SLOTS) status = "The grid is full.";
-  else if (iAmHost) status = "You're on pole. Send the code to your friends.";
+  if (isRacing) status = "Lights out.";
+  else if (isCounting) status = "Hands on the keys. Go when the lights go out.";
+  else if (filled === 0) status = "Getting you onto the grid…";
+  else if (iAmHost) status = "You're on pole. Start when your friends are in.";
   else status = `Waiting for ${host?.username ?? "the host"} to start the race.`;
 
   return (
@@ -74,53 +141,95 @@ const PlayerScreen = () => {
         </Link>
       </header>
 
-      <main className="kr3-rm-scene">
+      <main
+        className={`kr3-rm-scene${isRacing ? " is-racing" : ""}${isCounting ? " is-counting" : ""}`}
+      >
         <div className="kr3-rm-sky">
-          {/* one light per grid slot: it turns on when a racer takes the slot */}
           <div className="kr3-db-gantry kr3-rm-gantry" aria-hidden="true">
             {Array.from({ length: GRID_SLOTS }, (_, i) => (
-              <span key={i} className={`kr3-rm-light${i < filled ? " is-on" : ""}`}>
+              <span key={i} className={`kr3-rm-light${isLit(i) ? " is-on" : ""}`}>
                 <i />
                 <i />
               </span>
             ))}
           </div>
-          <p className="kr3-rm-count" aria-live="polite">
-            <strong>
-              {filled} of {GRID_SLOTS}
-            </strong>{" "}
-            on the grid
-          </p>
+          {passage ? (
+            <p className="kr3-rm-clock" role="timer" aria-live="assertive">
+              <span key={remainingTime} className={isRacing ? "is-go" : ""}>
+                {isRacing ? "GO" : remainingTime}
+              </span>
+            </p>
+          ) : (
+            <p className="kr3-rm-count" aria-live="polite">
+              <strong>
+                {filled} of {GRID_SLOTS}
+              </strong>{" "}
+              on the grid
+            </p>
+          )}
           <p className="kr3-rm-status">{status}</p>
+
+          <div className="kr3-rm-start">
+            {userId === hostId && !passage?.text && (
+              <button
+                className="kr3-lb-create kr3-rm-go"
+                onClick={handleStartRace}
+                disabled={raceStart}
+                type="button"
+              >
+                {raceStart ? "Starting…" : "Start the race"}
+              </button>
+            )}
+            {raceError && (
+              <p className="kr3-lb-error" role="alert">
+                {errorText(raceError)}
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="kr3-rm-track">
-          <span className="kr3-rm-startline" aria-hidden="true" />
-          <ol className="kr3-rm-slots" aria-label="Starting grid">
-            {Array.from({ length: GRID_SLOTS }, (_, i) => {
-              const player = players[i];
-              const isMe = player && player.id === myId;
-              const isHost = player && player.id === hostId;
-              return (
-                <li
-                  key={player ? player.id : `open-${i}`}
-                  className={`kr3-rm-slot${player ? " is-taken" : ""}${isMe ? " is-you" : ""}`}
-                >
-                  <span className="kr3-rm-pos">P{i + 1}</span>
-                  {player ? (
-                    <span className="kr3-rm-car">
-                      {isHost && <span className="kr3-rm-host">Host</span>}
-                      <span className="kr3-rm-plate">{player.username}</span>
-                      {isMe && <span className="kr3-sr">(you)</span>}
-                    </span>
-                  ) : (
-                    <span className="kr3-rm-open">Open</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        {passage && remainingTime === 0 ? (
+          <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
+            <header className="kr3-rm-race-head">
+              <h2 id="rm-race-title" className="kr3-rm-race-title">
+                Your passage
+              </h2>
+              <span className="kr3-rm-race-mode">{passage.mode}</span>
+              <span className="kr3-rm-race-len">{passage.text.length} characters</span>
+            </header>
+            <p className={`kr3-rm-passage${passage.mode === "code" ? " is-code" : ""}`}>
+              {passage.text}
+            </p>
+          </section>
+        ) : (
+          <div className="kr3-rm-track">
+            <span className="kr3-rm-startline" aria-hidden="true" />
+            <ol className="kr3-rm-slots" aria-label="Starting grid">
+              {Array.from({ length: GRID_SLOTS }, (_, i) => {
+                const player = players[i];
+                const isMe = player && player.id === userId;
+                const isHost = player && player.id === hostId;
+                return (
+                  <li
+                    key={player ? player.id : `open-${i}`}
+                    className={`kr3-rm-slot${player ? " is-taken" : ""}${isMe ? " is-you" : ""}`}
+                  >
+                    <span className="kr3-rm-pos">P{i + 1}</span>
+                    {player ? (
+                      <span className="kr3-rm-car">
+                        {isHost && <span className="kr3-rm-host">Host</span>}
+                        <span className="kr3-rm-plate">{player.username}</span>
+                        {isMe && <span className="kr3-sr">(you)</span>}
+                      </span>
+                    ) : (
+                      <span className="kr3-rm-open">Open</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
       </main>
 
       {joinError && (
