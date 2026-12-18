@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router";
 import { socket } from "../api/socket";
 import { joinRoom, startRace, getClockOffset } from "../api/room";
@@ -22,8 +22,10 @@ const PlayerScreen = () => {
   const [startAt, setStartAt] = useState(null);
   const [offsetTime, setOffSetTime] = useState(null);
   const [remainingTime, setRemainingTime] = useState(null);
+  const [userText, setUserText] = useState("");
   const params = useParams();
   const navigate = useNavigate();
+  const textRef = useRef(null);
 
   const userId = useSelector((state) => state.auth.user?.id);
 
@@ -85,6 +87,14 @@ const PlayerScreen = () => {
       clearInterval(intervalRef);
     };
   }, [startAt, offsetTime]);
+
+  useEffect(() => {
+    if (remainingTime !== 0) {
+      return;
+    }
+
+    textRef.current.focus();
+  }, [remainingTime]);
 
   const host = players.find((player) => player.id === hostId);
 
@@ -200,6 +210,14 @@ const PlayerScreen = () => {
             <p className={`kr3-rm-passage${passage.mode === "code" ? " is-code" : ""}`}>
               {passage.text}
             </p>
+
+            <textarea
+              value={userText}
+              onChange={(e) => setUserText(e.target.value)}
+              ref={textRef}
+            />
+
+            <p>{userText}</p>
           </section>
         ) : (
           <div className="kr3-rm-track">
