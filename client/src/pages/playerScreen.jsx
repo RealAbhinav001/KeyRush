@@ -72,7 +72,7 @@ const PlayerScreen = () => {
 
       const startTime = time + offsetTime;
 
-      const timeLeft = startAt - startTime;
+      const timeLeft = Math.ceil((startAt - startTime) / 1000);
       if (timeLeft <= 0) {
         setRemainingTime(0);
         clearInterval(intervalRef);
@@ -150,7 +150,7 @@ const PlayerScreen = () => {
             on the grid
           </p>
           <p className="kr3-rm-status">{status}</p>
-          <p>{remainingTime}</p>
+          {remainingTime === 0 ? <p>GO</p> : <p>{remainingTime}</p>}
 
           <div className="kr3-rm-start">
             {userId === hostId && !passage?.text && (
@@ -171,7 +171,7 @@ const PlayerScreen = () => {
           </div>
         </div>
 
-        {passage && !remainingTime ? (
+        {passage && remainingTime === 0 ? (
           <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
             <header className="kr3-rm-race-head">
               <h2 id="rm-race-title" className="kr3-rm-race-title">
