@@ -301,5 +301,7 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     player.correctCount = correctCount;
+
+    io.to(roomCode).emit("room_updated", roomState(room));
   });
 };

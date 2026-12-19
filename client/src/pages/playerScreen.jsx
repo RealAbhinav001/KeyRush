@@ -272,6 +272,12 @@ const PlayerScreen = () => {
             <p id="rm-passage-text" className="kr3-sr">
               {passage.text}
             </p>
+            {players.map((play) => (
+              <div className="playerContainer" key={play.id}>
+                <p>Username:{play.username}</p>
+                <p>Correct Words:{play.correctCount}</p>
+              </div>
+            ))}
           </section>
         ) : (
           <div className="kr3-rm-track">
