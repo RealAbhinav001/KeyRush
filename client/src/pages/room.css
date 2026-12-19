@@ -613,9 +613,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* the real text box is invisible; clicking the passage gives it the focus again */
+.kr3 .kr3-rm-typing {
+  position: relative;
+  display: block;
+  cursor: text;
+}
+
+.kr3 .kr3-rm-keys {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  font-size: 16px;
+  pointer-events: none;
+}
+
 .kr3 .kr3-rm-passage {
-  margin: 0;
-  color: var(--text);
+  display: block;
+  color: var(--muted);
+  transition: opacity 160ms ease;
   font-size: clamp(1.2rem, 2.2vw, 1.5rem);
   line-height: 1.75;
   letter-spacing: 0.01em;
@@ -628,6 +649,54 @@
   font-variant-ligatures: none;
   white-space: pre-wrap;
   tab-size: 2;
+}
+
+.kr3 .kr3-rm-passage .is-right {
+  color: var(--green);
+}
+
+.kr3 .kr3-rm-passage .is-wrong {
+  color: #fff;
+  background: rgba(255, 59, 47, 0.55);
+  border-radius: 3px;
+}
+
+/* the cursor sits just before the next letter */
+.kr3 .kr3-rm-passage .is-next {
+  color: var(--text);
+  box-shadow: -2px 0 0 var(--yellow);
+  animation: kr3-rm-cursor 1.1s steps(1) infinite;
+}
+
+@keyframes kr3-rm-cursor {
+  50% {
+    box-shadow: -2px 0 0 transparent;
+  }
+}
+
+/* a line break is invisible, so show where Enter goes */
+.kr3 .kr3-rm-passage .is-enter::before {
+  content: "↵";
+  opacity: 0.55;
+}
+
+.kr3 .kr3-rm-refocus {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.kr3 .kr3-rm-keys:not(:focus) ~ .kr3-rm-passage {
+  opacity: 0.25;
+}
+
+.kr3 .kr3-rm-keys:not(:focus) ~ .kr3-rm-refocus {
+  display: grid;
 }
 
 /* ---------- the track ---------- */
@@ -974,7 +1043,8 @@
   .kr3-rm-car::before,
   .kr3-rm-veil,
   .kr3-rm-race,
-  .kr3-rm-clock span {
+  .kr3-rm-clock span,
+  .kr3 .kr3-rm-passage .is-next {
     animation: none !important;
     transition: none !important;
   }

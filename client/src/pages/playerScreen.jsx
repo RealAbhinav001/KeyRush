@@ -207,31 +207,51 @@ const PlayerScreen = () => {
               <span className="kr3-rm-race-mode">{passage.mode}</span>
               <span className="kr3-rm-race-len">{passage.text.length} characters</span>
             </header>
-            {[...passage.text].map((p, index) => {
-              let cls;
-              if (userText[index] === undefined) {
-                cls = "";
-              } else if (p === userText[index]) {
-                cls = "is-right";
-              } else {
-                cls = "is-wrong";
-              }
+            <label className="kr3-rm-typing">
+              <textarea
+                className="kr3-rm-keys"
+                maxLength={passage.text.length}
+                value={userText}
+                onChange={(e) => setUserText(e.target.value)}
+                ref={textRef}
+                aria-label="Type the passage"
+                aria-describedby="rm-passage-text"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+              <span
+                className={`kr3-rm-passage${passage.mode === "code" ? " is-code" : ""}`}
+                aria-hidden="true"
+              >
+                {[...passage.text].map((p, index) => {
+                  let cls;
+                  if (userText[index] === undefined) {
+                    cls = "";
+                  } else if (p === userText[index]) {
+                    cls = "is-right";
+                  } else {
+                    cls = "is-wrong";
+                  }
 
-              return (
-                <span key={index} className={cls}>
-                  {p}
-                </span>
-              );
-            })}
-
-            <textarea
-              maxLength={passage.text.length}
-              value={userText}
-              onChange={(e) => setUserText(e.target.value)}
-              ref={textRef}
-            />
-
-            <p>{userText}</p>
+                  return (
+                    <span
+                      key={index}
+                      className={`${cls}${index === userText.length ? " is-next" : ""}${p === "\n" ? " is-enter" : ""}`}
+                    >
+                      {p}
+                    </span>
+                  );
+                })}
+              </span>
+              <span className="kr3-rm-refocus" aria-hidden="true">
+                Click here to keep typing
+              </span>
+            </label>
+            <p id="rm-passage-text" className="kr3-sr">
+              {passage.text}
+            </p>
           </section>
         ) : (
           <div className="kr3-rm-track">
