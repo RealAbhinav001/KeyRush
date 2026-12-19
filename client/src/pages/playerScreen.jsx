@@ -207,11 +207,25 @@ const PlayerScreen = () => {
               <span className="kr3-rm-race-mode">{passage.mode}</span>
               <span className="kr3-rm-race-len">{passage.text.length} characters</span>
             </header>
-            <p className={`kr3-rm-passage${passage.mode === "code" ? " is-code" : ""}`}>
-              {passage.text}
-            </p>
+            {[...passage.text].map((p, index) => {
+              let cls;
+              if (userText[index] === undefined) {
+                cls = "";
+              } else if (p === userText[index]) {
+                cls = "is-right";
+              } else {
+                cls = "is-wrong";
+              }
+
+              return (
+                <span key={index} className={cls}>
+                  {p}
+                </span>
+              );
+            })}
 
             <textarea
+              maxLength={passage.text.length}
               value={userText}
               onChange={(e) => setUserText(e.target.value)}
               ref={textRef}
