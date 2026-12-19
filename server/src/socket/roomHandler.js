@@ -1,6 +1,7 @@
 import logger from "../config/logger.js";
 import { randomCode } from "../utils/generateRoomCode.js";
 import { getRandomPassage } from "../services/getRandomPassage.js";
+import { wordPerMinutes } from "../utils/wordPerMinutes.js";
 
 const rooms = new Map();
 const MAX_PLAYERS = 5;
@@ -99,7 +100,13 @@ export const registerRoomHandler = (socket, io) => {
       hostId: socket.user.id,
       mode: mode,
       players: [
-        { id: socket.user.id, username: socket.user.username, correctCount: 0, finishTime: null },
+        {
+          id: socket.user.id,
+          username: socket.user.username,
+          correctCount: 0,
+          finishTime: null,
+          wpm: null,
+        },
       ],
     });
     socket.join(code);
@@ -164,6 +171,7 @@ export const registerRoomHandler = (socket, io) => {
         username: socket.user.username,
         correctCount: 0,
         finishTime: null,
+        wpm: null,
       });
 
       clearTimeout(room.timerId);
@@ -311,6 +319,8 @@ export const registerRoomHandler = (socket, io) => {
 
     if (correctCount === roomPassage.length) {
       player.finishTime = Date.now() - room.startAt;
+      const wpm = wordPerMinutes(roomPassage.length, player.finishTime);
+      player.wpm = wpm;
     }
 
     io.to(roomCode).emit("room_updated", roomState(room));
