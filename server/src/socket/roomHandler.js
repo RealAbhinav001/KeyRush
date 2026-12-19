@@ -97,7 +97,7 @@ export const registerRoomHandler = (socket, io) => {
     rooms.set(code, {
       hostId: socket.user.id,
       mode: mode,
-      players: [{ id: socket.user.id, username: socket.user.username }],
+      players: [{ id: socket.user.id, username: socket.user.username, correctCount: 0 }],
     });
     socket.join(code);
 
@@ -159,6 +159,7 @@ export const registerRoomHandler = (socket, io) => {
       room.players.push({
         id: socket.user.id,
         username: socket.user.username,
+        correctCount: 0,
       });
 
       clearTimeout(room.timerId);
@@ -255,6 +256,21 @@ export const registerRoomHandler = (socket, io) => {
   });
 
   socket.on("race_progress", (correctCount) => {
-    logger.info({ name: socket.user.username, correctWords: correctCount });
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+    if (!roomCode) {
+      return;
+    }
+
+    const room = rooms.get(roomCode);
+    if (!room) {
+      return;
+    }
+
+    const player = room.players.find((play) => play.id === socket.user.id);
+    if (!player) {
+      return;
+    }
+
+    player.correctCount = correctCount;
   });
 };
