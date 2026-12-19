@@ -4,6 +4,7 @@ import { socket } from "../api/socket";
 import { joinRoom, startRace, getClockOffset, sendProgress } from "../api/room";
 
 import { useSelector } from "react-redux";
+import RaceCar from "./raceCar";
 import { errorText } from "./roomErrors";
 import "./landing.css";
 import "./dashboard.css";
@@ -12,6 +13,8 @@ import "./room.css";
 const GRID_SLOTS = 5;
 const TICK_MS = 100;
 const PROGRESS_MS = 1000;
+// car colours by lane; your own car is always purple
+const LIVERIES = ["#f5b700", "#38bdf8", "#ff7a1a", "#2dd4a7", "#f472b6"];
 
 const PlayerScreen = () => {
   const [players, setPlayers] = useState([]);
@@ -222,21 +225,27 @@ const PlayerScreen = () => {
         {passage && remainingTime === 0 ? (
           <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
             <ol className="kr3-rm-lanes" aria-label="Race track">
-              {players.map((play) => (
-                <li
-                  key={play.id}
-                  className={`kr3-rm-lane${play.id === userId ? " is-you" : ""}`}
-                  style={{ "--done": play.correctCount / passage.text.length }}
-                >
-                  <span className="kr3-rm-run">
-                    <span className="kr3-rm-trail" aria-hidden="true" />
-                    <span className="kr3-rm-racer">{play.username}</span>
-                  </span>
-                  <span className="kr3-sr">
-                    {play.correctCount} of {passage.text.length} letters
-                  </span>
-                </li>
-              ))}
+              {players.map((play, i) => {
+                const done = play.correctCount / passage.text.length;
+                const place = done === 1 ? " is-home" : done > 0 ? " is-moving" : "";
+                return (
+                  <li
+                    key={play.id}
+                    className={`kr3-rm-lane${place}${play.id === userId ? " is-you" : ""}`}
+                    style={{ "--done": done, "--livery": LIVERIES[i % LIVERIES.length] }}
+                  >
+                    <span className="kr3-rm-tower">
+                      <span className="kr3-rm-driver">{play.username}</span>
+                      <span className="kr3-rm-pct">{Math.floor(done * 100)}%</span>
+                    </span>
+                    <span className="kr3-rm-run">
+                      <span className="kr3-rm-racer">
+                        <RaceCar />
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
             <header className="kr3-rm-race-head">
               <h2 id="rm-race-title" className="kr3-rm-race-title">
