@@ -1,11 +1,14 @@
 import logger from "../config/logger.js";
 import { randomCode } from "../utils/generateRoomCode.js";
 import { getRandomPassage } from "../services/getRandomPassage.js";
+import { wordPerMinutes } from "../utils/wordPerMinutes.js";
+import { calculateAccuracy } from "../utils/calculateAccuracy.js";
 
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 const EMPTY_ROOM_GRACE_MS = 10000;
 const COUNTDOWN_MS = 3000;
+const MAX_LETTERS_PER_SECOND = 25;
 
 const isInAnyRoom = (id) => {
   for (const value of rooms.values()) {
@@ -97,7 +100,17 @@ export const registerRoomHandler = (socket, io) => {
     rooms.set(code, {
       hostId: socket.user.id,
       mode: mode,
-      players: [{ id: socket.user.id, username: socket.user.username }],
+      players: [
+        {
+          id: socket.user.id,
+          username: socket.user.username,
+          correctCount: 0,
+          finishTime: null,
+          wpm: null,
+          mistakes: 0,
+          accuracy: null,
+        },
+      ],
     });
     socket.join(code);
 
@@ -159,6 +172,11 @@ export const registerRoomHandler = (socket, io) => {
       room.players.push({
         id: socket.user.id,
         username: socket.user.username,
+        correctCount: 0,
+        finishTime: null,
+        wpm: null,
+        mistakes: 0,
+        accuracy: null,
       });
 
       clearTimeout(room.timerId);
@@ -225,6 +243,9 @@ export const registerRoomHandler = (socket, io) => {
 
       const startAt = Date.now() + COUNTDOWN_MS;
 
+      room.passage = passage;
+      room.startAt = startAt;
+
       io.to(roomCode).emit("race_starting", { passage: passage, startAt: startAt });
     } catch (error) {
       room.isStarted = false;
@@ -251,6 +272,121 @@ export const registerRoomHandler = (socket, io) => {
     callback({
       status: true,
       currentTime: time,
+    });
+  });
+
+  socket.on("race_progress", (correctCount, mistakes) => {
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+    if (!roomCode) {
+      return;
+    }
+
+    const room = rooms.get(roomCode);
+    if (!room) {
+      return;
+    }
+
+    const player = room.players.find((play) => play.id === socket.user.id);
+    if (!player) {
+      return;
+    }
+
+    if (player.finishTime) {
+      return;
+    }
+
+    if (!room.startAt) {
+      return;
+    }
+
+    if (!Number.isInteger(correctCount)) {
+      return;
+    }
+
+    if (!Number.isInteger(mistakes)) {
+      return;
+    }
+
+    const roomPassage = room.passage.text;
+
+    if (correctCount > roomPassage.length) {
+      return;
+    }
+
+    if (correctCount < 0 || mistakes < 0) {
+      return;
+    }
+
+    const secondsPassed = (Date.now() - room.startAt) / 1000;
+    const maxAllowed = secondsPassed * MAX_LETTERS_PER_SECOND;
+
+    if (correctCount > maxAllowed) {
+      return;
+    }
+
+    player.correctCount = correctCount;
+    player.mistakes = mistakes;
+
+    if (correctCount === roomPassage.length) {
+      player.finishTime = Date.now() - room.startAt;
+      const wpm = wordPerMinutes(roomPassage.length, player.finishTime);
+      player.wpm = wpm;
+      player.accuracy = calculateAccuracy(correctCount, mistakes);
+    }
+
+    io.to(roomCode).emit("room_updated", roomState(room));
+  });
+
+  socket.on("race_again", (callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+
+    const room = rooms.get(roomCode);
+    if (!room) {
+      callback({
+        status: false,
+        error: "NOT_IN_ROOM",
+      });
+      return;
+    }
+
+    if (room.hostId !== socket.user.id) {
+      callback({
+        status: false,
+        error: "NOT_HOST",
+      });
+      return;
+    }
+
+    const everyoneFinished = room.players.every((play) => play.finishTime !== null);
+    if (!everyoneFinished) {
+      callback({
+        status: false,
+        error: "RACE_NOT_FINISHED",
+      });
+      return;
+    }
+
+    room.isStarted = false;
+    room.passage = null;
+    room.startAt = null;
+
+    for (const player of room.players) {
+      player.correctCount = 0;
+      player.mistakes = 0;
+      player.finishTime = null;
+      player.wpm = null;
+      player.accuracy = null;
+    }
+
+    io.to(roomCode).emit("room_updated", roomState(room));
+    io.to(roomCode).emit("race_reset");
+
+    callback({
+      status: true,
     });
   });
 };

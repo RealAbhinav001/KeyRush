@@ -574,6 +574,285 @@
   }
 }
 
+/* after GO the lights are done: "GO" flashes over the track and fades, so nothing moves while typing */
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-top: 2.4rem;
+  pointer-events: none;
+  text-shadow: 0 0 1.5rem var(--night);
+  animation: kr3-rm-sky-out 450ms ease 900ms forwards;
+}
+
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-gantry,
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-status {
+  display: none;
+}
+
+@keyframes kr3-rm-sky-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- the circuit: a timing tower, then one lane per player and the finish line ---------- */
+.kr3 .kr3-rm-race {
+  --pad: clamp(1.1rem, 3vw, 2.2rem);
+}
+
+.kr3 .kr3-rm-race::before {
+  content: none;
+}
+
+.kr3 .kr3-rm-lanes {
+  --lane: 3.3rem;
+  --car: 5.4rem;
+  --tower: 8.5rem;
+  --flag: 1.2rem;
+  --runoff: calc(var(--flag) + var(--car) + 1rem);
+  --kerb: 0.5rem;
+  --grass: 0.9rem;
+  position: relative;
+  margin: -1.6rem calc(-1 * var(--pad)) 1.6rem;
+  padding: calc(var(--grass) + var(--kerb)) 0;
+  list-style: none;
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+  /* from front to back: kerbs, mown grass, floodlights on the asphalt, its grain, the asphalt */
+  background:
+    repeating-linear-gradient(90deg, var(--red) 0 1.6rem, #f4f4f4 1.6rem 3.2rem) 0 var(--grass) /
+      100% var(--kerb) no-repeat,
+    repeating-linear-gradient(90deg, var(--red) 0 1.6rem, #f4f4f4 1.6rem 3.2rem) 0
+      calc(100% - var(--grass)) / 100% var(--kerb) no-repeat,
+    repeating-linear-gradient(100deg, #17402a 0 2.2rem, #123522 2.2rem 4.4rem) 0 0 / 100%
+      var(--grass) no-repeat,
+    repeating-linear-gradient(100deg, #17402a 0 2.2rem, #123522 2.2rem 4.4rem) 0 100% / 100%
+      var(--grass) no-repeat,
+    radial-gradient(14rem 9rem at 42% 50%, rgba(255, 255, 255, 0.07), transparent 70%),
+    radial-gradient(14rem 9rem at 78% 50%, rgba(255, 255, 255, 0.07), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
+    #2a2d36;
+}
+
+/* the finish line runs across every lane */
+.kr3 .kr3-rm-lanes::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--grass) + var(--kerb));
+  bottom: calc(var(--grass) + var(--kerb));
+  right: calc(var(--runoff) - var(--flag));
+  width: var(--flag);
+  background: conic-gradient(#f4f4f4 25%, #0a0b10 0 50%, #f4f4f4 0 75%, #0a0b10 0) 0 0 / 0.8rem
+    0.8rem;
+  box-shadow: 0 0 1.4rem rgba(255, 255, 255, 0.18);
+}
+
+.kr3 .kr3-rm-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tower) 1fr var(--runoff);
+  height: var(--lane);
+}
+
+/* white dashes between two lanes, starting after the tower */
+.kr3 .kr3-rm-lane + .kr3-rm-lane::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: var(--tower);
+  right: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.55) 0 1.3rem,
+    transparent 1.3rem 2.6rem
+  );
+}
+
+.kr3 .kr3-rm-tower {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  align-content: center;
+  padding: 0 0.7rem 0 0.9rem;
+  background: rgba(8, 9, 14, 0.92);
+  border-left: 0.35rem solid var(--livery);
+  line-height: 1.15;
+}
+
+.kr3 .kr3-rm-lane + .kr3-rm-lane .kr3-rm-tower {
+  border-top: 1px solid var(--line);
+}
+
+.kr3 .kr3-rm-driver {
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kr3 .kr3-rm-pct {
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kr3 .kr3-rm-lane.is-you {
+  --livery: var(--purple) !important;
+}
+
+.kr3 .kr3-rm-lane.is-home .kr3-rm-pct {
+  color: var(--yellow);
+}
+
+.kr3 .kr3-rm-run {
+  position: relative;
+  display: block;
+  margin-left: 0.6rem;
+}
+
+/* the painted grid box each car starts from */
+.kr3 .kr3-rm-run::before {
+  content: "";
+  position: absolute;
+  inset: 0.45rem auto 0.45rem 0;
+  width: calc(var(--car) + 0.35rem);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-left: 0;
+}
+
+/* dark rubber on the racing line */
+.kr3 .kr3-rm-run::after {
+  content: "";
+  position: absolute;
+  inset: 26% calc(-1 * var(--runoff)) 26% 0;
+  border: solid rgba(6, 7, 10, 0.4);
+  border-width: 0.28rem 0;
+  filter: blur(2px);
+}
+
+/* --done goes from 0 to 1. At 1 the nose is on the line, and is-home drives the car across it.
+   Progress arrives once per second, so every move takes one second. */
+.kr3 .kr3-rm-racer {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--done) * (100% - var(--car)));
+  z-index: 2;
+  width: var(--car);
+  transform: translateY(-50%);
+  transition: left 1s linear;
+}
+
+.kr3 .kr3-rm-lane.is-home .kr3-rm-racer {
+  left: calc(100% + var(--flag) + 0.45rem);
+  transition: left 1.1s cubic-bezier(0.3, 0.5, 0.4, 1);
+}
+
+/* speed lines behind a moving car */
+.kr3 .kr3-rm-racer::before {
+  content: "";
+  position: absolute;
+  top: 18%;
+  right: 94%;
+  bottom: 18%;
+  width: 5.5rem;
+  opacity: 0;
+  background:
+    linear-gradient(var(--livery), var(--livery)) 0 50% / 100% 3px no-repeat,
+    linear-gradient(#fff, #fff) 60% 8% / 70% 1.5px no-repeat,
+    linear-gradient(#fff, #fff) 30% 92% / 80% 1.5px no-repeat;
+  mask-image: linear-gradient(270deg, #000, transparent);
+  transform-origin: 100% 50%;
+  transition: opacity 300ms ease;
+}
+
+.kr3 .kr3-rm-lane.is-moving .kr3-rm-racer::before {
+  opacity: 0.75;
+  animation: kr3-rm-speed 260ms ease-in-out infinite alternate;
+}
+
+@keyframes kr3-rm-speed {
+  from {
+    transform: scaleX(0.7);
+  }
+}
+
+.kr3 .kr3-car {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kr3 .kr3-rm-lane.is-moving .kr3-car {
+  animation: kr3-car-shake 120ms linear infinite alternate;
+}
+
+@keyframes kr3-car-shake {
+  from {
+    transform: translateY(-0.4px);
+  }
+  to {
+    transform: translateY(0.5px);
+  }
+}
+
+.kr3-car-shadow {
+  fill: rgba(0, 0, 0, 0.45);
+}
+
+.kr3-car-paint {
+  fill: var(--livery);
+}
+
+.kr3-car-dark {
+  fill: #14161d;
+}
+
+.kr3-car-tyre {
+  fill: #0b0c10;
+  stroke: #4b5060;
+  stroke-width: 0.8;
+}
+
+.kr3-car-rim {
+  stroke: #f5b700;
+  stroke-width: 1.2;
+  opacity: 0.85;
+}
+
+.kr3-car-arm {
+  stroke: #6c7284;
+  stroke-width: 1.6;
+}
+
+.kr3-car-stripe {
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 2;
+}
+
+.kr3-car-helmet {
+  fill: #f4f4f4;
+}
+
+.kr3-car-visor {
+  fill: none;
+  stroke: #14161d;
+  stroke-width: 2;
+}
+
+.kr3-car-halo {
+  fill: none;
+  stroke: #7d8496;
+  stroke-width: 1.8;
+}
+
 .kr3 .kr3-rm-race-head {
   display: flex;
   flex-wrap: wrap;
@@ -613,9 +892,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* the real text box is invisible; clicking the passage gives it the focus again */
+.kr3 .kr3-rm-typing {
+  position: relative;
+  display: block;
+  cursor: text;
+}
+
+.kr3 .kr3-rm-keys {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  font-size: 16px;
+  pointer-events: none;
+}
+
 .kr3 .kr3-rm-passage {
-  margin: 0;
-  color: var(--text);
+  display: block;
+  color: var(--muted);
+  transition: opacity 160ms ease;
   font-size: clamp(1.2rem, 2.2vw, 1.5rem);
   line-height: 1.75;
   letter-spacing: 0.01em;
@@ -628,6 +928,221 @@
   font-variant-ligatures: none;
   white-space: pre-wrap;
   tab-size: 2;
+}
+
+.kr3 .kr3-rm-passage .is-right {
+  color: var(--green);
+}
+
+.kr3 .kr3-rm-passage .is-wrong {
+  color: #fff;
+  background: rgba(255, 59, 47, 0.55);
+  border-radius: 3px;
+}
+
+/* the cursor sits just before the next letter */
+.kr3 .kr3-rm-passage .is-next {
+  color: var(--text);
+  box-shadow: -2px 0 0 var(--yellow);
+  animation: kr3-rm-cursor 1.1s steps(1) infinite;
+}
+
+@keyframes kr3-rm-cursor {
+  50% {
+    box-shadow: -2px 0 0 transparent;
+  }
+}
+
+/* a line break is invisible, so show where Enter goes */
+.kr3 .kr3-rm-passage .is-enter::before {
+  content: "↵";
+  opacity: 0.55;
+}
+
+.kr3 .kr3-rm-refocus {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.kr3 .kr3-rm-keys:not(:focus) ~ .kr3-rm-passage {
+  opacity: 0.25;
+}
+
+.kr3 .kr3-rm-keys:not(:focus) ~ .kr3-rm-refocus {
+  display: grid;
+}
+
+/* ---------- the result board ---------- */
+
+/* once you are home there is nothing left to type, so the board takes the passage's place */
+.kr3 .kr3-rm-race.is-done .kr3-rm-race-head,
+.kr3 .kr3-rm-race.is-done .kr3-rm-typing {
+  display: none;
+}
+
+.kr3 .kr3-rm-result {
+  margin-top: 1.8rem;
+}
+
+.kr3 .kr3-rm-race.is-done .kr3-rm-result {
+  margin-top: 0;
+}
+
+.kr3 .kr3-rm-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.kr3 .kr3-rm-result-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kr3 .kr3-rm-race.is-done .kr3-rm-result-title {
+  font-size: clamp(2.6rem, 7vw, 4rem);
+}
+
+.kr3 .kr3-rm-result-count {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kr3 .kr3-rm-table {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kr3 .kr3-rm-row {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) 6rem 6.5rem 8.5rem;
+  align-items: center;
+  gap: 0 0.8rem;
+  padding-right: 2.4rem;
+  background: #0c0e16;
+  border-radius: 6px;
+  overflow: hidden;
+  animation: kr3-rm-row-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+@keyframes kr3-rm-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+.kr3 .kr3-rm-row.is-you {
+  --livery: var(--purple) !important;
+  background: #1b1733;
+}
+
+/* the place sits on a plate in the car's colour */
+.kr3 .kr3-rm-place {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 3rem;
+  background: var(--livery);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kr3 .kr3-rm-row.is-you .kr3-rm-place {
+  color: #fff;
+}
+
+.kr3 .kr3-rm-name {
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 1.45rem;
+  font-style: italic;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kr3 .kr3-rm-stat {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kr3 .kr3-rm-stat b {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* what happens next: the host's button, or who the others are waiting for */
+.kr3 .kr3-rm-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.5rem;
+  margin-top: 1.6rem;
+}
+
+.kr3 .kr3-rm-race:not(.is-done) .kr3-rm-next {
+  display: none;
+}
+
+.kr3 .kr3-rm-next-text {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* the winner: a taller row with the chequered flag at its end */
+.kr3 .kr3-rm-row.is-first {
+  background:
+    conic-gradient(#f4f4f4 25%, #0a0b10 0 50%, #f4f4f4 0 75%, #0a0b10 0) 100% 0 / 1.2rem 1.2rem
+      repeat-y,
+    #0c0e16;
+}
+
+.kr3 .kr3-rm-row.is-first.is-you {
+  background-color: #1b1733;
+}
+
+.kr3 .kr3-rm-row.is-first .kr3-rm-place {
+  min-height: 5rem;
+  font-size: 3.2rem;
+}
+
+.kr3 .kr3-rm-row.is-first .kr3-rm-name {
+  font-size: 2rem;
+}
+
+.kr3 .kr3-rm-row.is-first .kr3-rm-stat b {
+  font-size: 2rem;
+}
+
+.kr3 .kr3-rm-row.is-first .is-wpm b {
+  color: var(--yellow);
 }
 
 /* ---------- the track ---------- */
@@ -916,6 +1431,65 @@
     min-height: 42rem;
   }
 
+  .kr3 .kr3-rm-lanes {
+    --lane: 2.9rem;
+    --car: 3.7rem;
+    --tower: 5.4rem;
+    --flag: 0.8rem;
+    --runoff: calc(var(--flag) + var(--car) + 0.7rem);
+  }
+
+  .kr3 .kr3-rm-tower {
+    padding: 0 0.35rem 0 0.5rem;
+  }
+
+  .kr3 .kr3-rm-driver {
+    font-size: 1rem;
+  }
+
+  /* two lines per row: the name on top, the numbers below */
+  .kr3 .kr3-rm-row {
+    grid-template-columns: 2.8rem repeat(3, 1fr);
+    gap: 0 0.5rem;
+    padding: 0 0.6rem 0 0;
+  }
+
+  .kr3 .kr3-rm-row.is-first {
+    padding-right: 1.8rem;
+  }
+
+  .kr3 .kr3-rm-place {
+    grid-row: 1 / 3;
+  }
+
+  .kr3 .kr3-rm-name {
+    grid-column: 2 / -1;
+    padding-top: 0.35rem;
+  }
+
+  .kr3 .kr3-rm-stat {
+    padding-bottom: 0.45rem;
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .kr3 .kr3-rm-row .kr3-rm-stat b,
+  .kr3 .kr3-rm-row.is-first .kr3-rm-stat b {
+    font-size: 1.3rem;
+  }
+
+  .kr3 .kr3-rm-row.is-first .kr3-rm-name {
+    font-size: 1.6rem;
+  }
+
+  .kr3 .kr3-rm-row.is-first .kr3-rm-place {
+    font-size: 2.3rem;
+  }
+
+  .kr3 .kr3-rm-pct {
+    font-size: 0.85rem;
+  }
+
   /* the lights and the number say it; the line would cover the first plate */
   .kr3 .kr3-rm-scene.is-counting .kr3-rm-status {
     display: none;
@@ -974,7 +1548,13 @@
   .kr3-rm-car::before,
   .kr3-rm-veil,
   .kr3-rm-race,
-  .kr3-rm-clock span {
+  .kr3-rm-clock span,
+  .kr3 .kr3-rm-passage .is-next,
+  .kr3 .kr3-rm-racer,
+  .kr3 .kr3-rm-lane .kr3-rm-racer,
+  .kr3 .kr3-rm-lane .kr3-rm-racer::before,
+  .kr3 .kr3-rm-row,
+  .kr3 .kr3-rm-lane .kr3-car {
     animation: none !important;
     transition: none !important;
   }
