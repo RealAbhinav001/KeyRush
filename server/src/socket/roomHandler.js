@@ -383,6 +383,7 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     io.to(roomCode).emit("room_updated", roomState(room));
+    io.to(roomCode).emit("race_reset");
 
     callback({
       status: true,

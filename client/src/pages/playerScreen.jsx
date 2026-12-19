@@ -50,7 +50,17 @@ const PlayerScreen = () => {
       setStartAt(detail.startAt);
     };
 
+    const handleReset = () => {
+      setPassage(null);
+      setStartAt(null);
+      setRemainingTime(null);
+      setUserText("");
+      setRaceError(null);
+      mistakeRef.current = 0;
+    };
+
     socket.on("race_starting", handleRace);
+    socket.on("race_reset", handleReset);
 
     const joiningRoom = async () => {
       setJoinError(null);
@@ -71,6 +81,7 @@ const PlayerScreen = () => {
       socket.emit("leave_room");
       socket.off("room_updated", roomUpdated);
       socket.off("race_starting", handleRace);
+      socket.off("race_reset", handleReset);
     };
   }, [params.roomCode]);
 
