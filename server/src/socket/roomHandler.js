@@ -6,6 +6,7 @@ const rooms = new Map();
 const MAX_PLAYERS = 5;
 const EMPTY_ROOM_GRACE_MS = 10000;
 const COUNTDOWN_MS = 3000;
+const MAX_LETTERS_PER_SECOND = 25;
 
 const isInAnyRoom = (id) => {
   for (const value of rooms.values()) {
@@ -289,6 +290,13 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     if (correctCount < 0) {
+      return;
+    }
+
+    const secondsPassed = (Date.now() - room.startAt) / 1000;
+    const maxAllowed = secondsPassed * MAX_LETTERS_PER_SECOND;
+
+    if (correctCount > maxAllowed) {
       return;
     }
 
