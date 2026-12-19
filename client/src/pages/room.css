@@ -978,6 +978,155 @@
   display: grid;
 }
 
+/* ---------- the result board ---------- */
+
+/* once you are home there is nothing left to type, so the board takes the passage's place */
+.kr3 .kr3-rm-race.is-done .kr3-rm-race-head,
+.kr3 .kr3-rm-race.is-done .kr3-rm-typing {
+  display: none;
+}
+
+.kr3 .kr3-rm-result {
+  margin-top: 1.8rem;
+}
+
+.kr3 .kr3-rm-race.is-done .kr3-rm-result {
+  margin-top: 0;
+}
+
+.kr3 .kr3-rm-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.kr3 .kr3-rm-result-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kr3 .kr3-rm-race.is-done .kr3-rm-result-title {
+  font-size: clamp(2.6rem, 7vw, 4rem);
+}
+
+.kr3 .kr3-rm-result-count {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.kr3 .kr3-rm-table {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kr3 .kr3-rm-row {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) 6rem 6.5rem 8.5rem;
+  align-items: center;
+  gap: 0 0.8rem;
+  padding-right: 2.4rem;
+  background: #0c0e16;
+  border-radius: 6px;
+  overflow: hidden;
+  animation: kr3-rm-row-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+@keyframes kr3-rm-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+.kr3 .kr3-rm-row.is-you {
+  --livery: var(--purple) !important;
+  background: #1b1733;
+}
+
+/* the place sits on a plate in the car's colour */
+.kr3 .kr3-rm-place {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 3rem;
+  background: var(--livery);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kr3 .kr3-rm-row.is-you .kr3-rm-place {
+  color: #fff;
+}
+
+.kr3 .kr3-rm-name {
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 1.45rem;
+  font-style: italic;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kr3 .kr3-rm-stat {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kr3 .kr3-rm-stat b {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the winner: a taller row with the chequered flag at its end */
+.kr3 .kr3-rm-row.is-first {
+  background:
+    conic-gradient(#f4f4f4 25%, #0a0b10 0 50%, #f4f4f4 0 75%, #0a0b10 0) 100% 0 / 1.2rem 1.2rem
+      repeat-y,
+    #0c0e16;
+}
+
+.kr3 .kr3-rm-row.is-first.is-you {
+  background-color: #1b1733;
+}
+
+.kr3 .kr3-rm-row.is-first .kr3-rm-place {
+  min-height: 5rem;
+  font-size: 3.2rem;
+}
+
+.kr3 .kr3-rm-row.is-first .kr3-rm-name {
+  font-size: 2rem;
+}
+
+.kr3 .kr3-rm-row.is-first .kr3-rm-stat b {
+  font-size: 2rem;
+}
+
+.kr3 .kr3-rm-row.is-first .is-wpm b {
+  color: var(--yellow);
+}
+
 /* ---------- the track ---------- */
 .kr3-rm-track {
   --u: clamp(9px, 1.55vh, 15px);
@@ -1280,6 +1429,45 @@
     font-size: 1rem;
   }
 
+  /* two lines per row: the name on top, the numbers below */
+  .kr3 .kr3-rm-row {
+    grid-template-columns: 2.8rem repeat(3, 1fr);
+    gap: 0 0.5rem;
+    padding: 0 0.6rem 0 0;
+  }
+
+  .kr3 .kr3-rm-row.is-first {
+    padding-right: 1.8rem;
+  }
+
+  .kr3 .kr3-rm-place {
+    grid-row: 1 / 3;
+  }
+
+  .kr3 .kr3-rm-name {
+    grid-column: 2 / -1;
+    padding-top: 0.35rem;
+  }
+
+  .kr3 .kr3-rm-stat {
+    padding-bottom: 0.45rem;
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .kr3 .kr3-rm-row .kr3-rm-stat b,
+  .kr3 .kr3-rm-row.is-first .kr3-rm-stat b {
+    font-size: 1.3rem;
+  }
+
+  .kr3 .kr3-rm-row.is-first .kr3-rm-name {
+    font-size: 1.6rem;
+  }
+
+  .kr3 .kr3-rm-row.is-first .kr3-rm-place {
+    font-size: 2.3rem;
+  }
+
   .kr3 .kr3-rm-pct {
     font-size: 0.85rem;
   }
@@ -1347,6 +1535,7 @@
   .kr3 .kr3-rm-racer,
   .kr3 .kr3-rm-lane .kr3-rm-racer,
   .kr3 .kr3-rm-lane .kr3-rm-racer::before,
+  .kr3 .kr3-rm-row,
   .kr3 .kr3-rm-lane .kr3-car {
     animation: none !important;
     transition: none !important;

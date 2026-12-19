@@ -163,6 +163,10 @@ const PlayerScreen = () => {
     setUserText(value);
   };
 
+  const finishPlayers = players
+    .filter((play) => play.finishTime !== null)
+    .sort((a, b) => a.finishTime - b.finishTime);
+
   // ----- display only -----
   const iAmHost = Boolean(userId) && userId === hostId;
   const filled = players.length;
@@ -174,6 +178,11 @@ const PlayerScreen = () => {
     if (isCounting) return remainingTime !== null && Math.abs(i - 2) >= remainingTime - 1;
     return i < filled;
   };
+  const liveryOf = (id) => LIVERIES[players.findIndex((p) => p.id === id) % LIVERIES.length];
+  const myPlace = finishPlayers.findIndex((play) => play.id === userId) + 1;
+  let resultTitle = "Already home";
+  if (myPlace === 1) resultTitle = players.length > 1 ? "You win!" : "You made it!";
+  else if (myPlace > 1) resultTitle = `You finished P${myPlace}`;
   const wordCount = passage ? passage.text.trim().split(/\s+/).length : 0;
   let status;
   if (isRacing) status = "Lights out.";
@@ -246,16 +255,20 @@ const PlayerScreen = () => {
         </div>
 
         {passage && remainingTime === 0 ? (
-          <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
+          <section
+            className={`kr3-rm-race${myPlace > 0 ? " is-done" : ""}`}
+            aria-labelledby="rm-race-title"
+            data-start-at={startAt}
+          >
             <ol className="kr3-rm-lanes" aria-label="Race track">
-              {players.map((play, i) => {
+              {players.map((play) => {
                 const done = play.correctCount / passage.text.length;
                 const place = done === 1 ? " is-home" : done > 0 ? " is-moving" : "";
                 return (
                   <li
                     key={play.id}
                     className={`kr3-rm-lane${place}${play.id === userId ? " is-you" : ""}`}
-                    style={{ "--done": done, "--livery": LIVERIES[i % LIVERIES.length] }}
+                    style={{ "--done": done, "--livery": liveryOf(play.id) }}
                   >
                     <span className="kr3-rm-tower">
                       <span className="kr3-rm-driver">{play.username}</span>
@@ -322,6 +335,37 @@ const PlayerScreen = () => {
             <p id="rm-passage-text" className="kr3-sr">
               {passage.text}
             </p>
+            {finishPlayers.length > 0 && (
+              <div className="kr3-rm-result" aria-live="polite">
+                <header className="kr3-rm-result-head">
+                  <h2 className="kr3-rm-result-title">{resultTitle}</h2>
+                  <p className="kr3-rm-result-count">
+                    {finishPlayers.length} of {players.length} finished
+                  </p>
+                </header>
+                <ol className="kr3-rm-table">
+                  {finishPlayers.map((play, index) => (
+                    <li
+                      key={play.id}
+                      className={`kr3-rm-row${index === 0 ? " is-first" : ""}${play.id === userId ? " is-you" : ""}`}
+                      style={{ "--livery": liveryOf(play.id) }}
+                    >
+                      <span className="kr3-rm-place">{index + 1}</span>
+                      <span className="kr3-rm-name">{play.username}</span>
+                      <span className="kr3-rm-stat">
+                        <b>{(play.finishTime / 1000).toFixed(1)}</b> sec
+                      </span>
+                      <span className="kr3-rm-stat is-wpm">
+                        <b>{play.wpm}</b> WPM
+                      </span>
+                      <span className="kr3-rm-stat">
+                        <b>{play.accuracy}%</b> accuracy
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </section>
         ) : (
           <div className="kr3-rm-track">
