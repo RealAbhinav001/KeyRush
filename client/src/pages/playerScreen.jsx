@@ -108,6 +108,18 @@ const PlayerScreen = () => {
   }, [correctCount]);
 
   useEffect(() => {
+    if (!passage) {
+      return;
+    }
+
+    if (correctCount !== passage.text.length) {
+      return;
+    }
+
+    sendProgress(correctCount);
+  }, [passage, correctCount]);
+
+  useEffect(() => {
     if (remainingTime !== 0) {
       return;
     }
