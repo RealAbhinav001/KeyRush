@@ -31,6 +31,7 @@ const PlayerScreen = () => {
   const navigate = useNavigate();
   const textRef = useRef(null);
   const countRef = useRef(0);
+  const mistakeRef = useRef(0);
 
   const userId = useSelector((state) => state.auth.user?.id);
 
@@ -116,7 +117,7 @@ const PlayerScreen = () => {
       return;
     }
 
-    sendProgress(correctCount);
+    sendProgress(correctCount, mistakeRef.current);
   }, [passage, correctCount]);
 
   useEffect(() => {
@@ -125,7 +126,7 @@ const PlayerScreen = () => {
     }
 
     const statusInterval = setInterval(() => {
-      sendProgress(countRef.current);
+      sendProgress(countRef.current, mistakeRef.current);
     }, PROGRESS_MS);
 
     return () => clearInterval(statusInterval);
@@ -152,6 +153,16 @@ const PlayerScreen = () => {
       setRaceStart(false);
     }
   };
+
+  const handleType = (e) => {
+    const value = e.target.value;
+    const position = value.length - 1;
+    if (value[position] !== passage.text[position] && value.length > userText.length) {
+      mistakeRef.current = mistakeRef.current + 1;
+    }
+    setUserText(value);
+  };
+
   // ----- display only -----
   const iAmHost = Boolean(userId) && userId === hostId;
   const filled = players.length;
@@ -271,7 +282,7 @@ const PlayerScreen = () => {
                 className="kr3-rm-keys"
                 maxLength={passage.text.length}
                 value={userText}
-                onChange={(e) => setUserText(e.target.value)}
+                onChange={handleType}
                 ref={textRef}
                 aria-label="Type the passage"
                 aria-describedby="rm-passage-text"

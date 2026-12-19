@@ -106,6 +106,7 @@ export const registerRoomHandler = (socket, io) => {
           correctCount: 0,
           finishTime: null,
           wpm: null,
+          mistakes: 0,
         },
       ],
     });
@@ -172,6 +173,7 @@ export const registerRoomHandler = (socket, io) => {
         correctCount: 0,
         finishTime: null,
         wpm: null,
+        mistakes: 0,
       });
 
       clearTimeout(room.timerId);
@@ -270,7 +272,7 @@ export const registerRoomHandler = (socket, io) => {
     });
   });
 
-  socket.on("race_progress", (correctCount) => {
+  socket.on("race_progress", (correctCount, mistakes) => {
     const roomCode = [...socket.rooms].find((id) => id !== socket.id);
     if (!roomCode) {
       return;
@@ -298,13 +300,17 @@ export const registerRoomHandler = (socket, io) => {
       return;
     }
 
+    if (!Number.isInteger(mistakes)) {
+      return;
+    }
+
     const roomPassage = room.passage.text;
 
     if (correctCount > roomPassage.length) {
       return;
     }
 
-    if (correctCount < 0) {
+    if (correctCount < 0 || mistakes < 0) {
       return;
     }
 
@@ -316,6 +322,7 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     player.correctCount = correctCount;
+    player.mistakes = mistakes;
 
     if (correctCount === roomPassage.length) {
       player.finishTime = Date.now() - room.startAt;
