@@ -226,6 +226,9 @@ export const registerRoomHandler = (socket, io) => {
 
       const startAt = Date.now() + COUNTDOWN_MS;
 
+      room.passage = passage;
+      room.startAt = startAt;
+
       io.to(roomCode).emit("race_starting", { passage: passage, startAt: startAt });
     } catch (error) {
       room.isStarted = false;
@@ -268,6 +271,24 @@ export const registerRoomHandler = (socket, io) => {
 
     const player = room.players.find((play) => play.id === socket.user.id);
     if (!player) {
+      return;
+    }
+
+    if (!room.startAt) {
+      return;
+    }
+
+    if (!Number.isInteger(correctCount)) {
+      return;
+    }
+
+    const roomPassage = room.passage.text;
+
+    if (correctCount > roomPassage.length) {
+      return;
+    }
+
+    if (correctCount < 0) {
       return;
     }
 
