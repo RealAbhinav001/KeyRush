@@ -253,4 +253,8 @@ export const registerRoomHandler = (socket, io) => {
       currentTime: time,
     });
   });
+
+  socket.on("race_progress", (correctCount) => {
+    logger.info({ name: socket.user.username, correctWords: correctCount });
+  });
 };

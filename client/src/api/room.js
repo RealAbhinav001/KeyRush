@@ -21,3 +21,7 @@ export const getClockOffset = async () => {
 export const startRace = () => {
   return socket.emitWithAck("start_race");
 };
+
+export const sendProgress = (correctCount) => {
+  socket.emit("race_progress", correctCount);
+};

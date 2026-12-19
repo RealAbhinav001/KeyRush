@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router";
 import { socket } from "../api/socket";
-import { joinRoom, startRace, getClockOffset } from "../api/room";
+import { joinRoom, startRace, getClockOffset, sendProgress } from "../api/room";
 
 import { useSelector } from "react-redux";
 import { errorText } from "./roomErrors";
@@ -11,6 +11,7 @@ import "./room.css";
 
 const GRID_SLOTS = 5;
 const TICK_MS = 100;
+const PROGRESS_MS = 1000;
 
 const PlayerScreen = () => {
   const [players, setPlayers] = useState([]);
@@ -26,8 +27,11 @@ const PlayerScreen = () => {
   const params = useParams();
   const navigate = useNavigate();
   const textRef = useRef(null);
+  const countRef = useRef(0);
 
   const userId = useSelector((state) => state.auth.user?.id);
+
+  const correctCount = [...userText].filter((p, index) => p === passage.text[index]).length;
 
   useEffect(() => {
     const roomUpdated = (details) => {
@@ -94,6 +98,22 @@ const PlayerScreen = () => {
     }
 
     textRef.current.focus();
+  }, [remainingTime]);
+
+  useEffect(() => {
+    countRef.current = correctCount;
+  }, [correctCount]);
+
+  useEffect(() => {
+    if (remainingTime !== 0) {
+      return;
+    }
+
+    const statusInterval = setInterval(() => {
+      sendProgress(countRef.current);
+    }, PROGRESS_MS);
+
+    return () => clearInterval(statusInterval);
   }, [remainingTime]);
 
   const host = players.find((player) => player.id === hostId);
