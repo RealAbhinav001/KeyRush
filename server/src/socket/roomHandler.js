@@ -98,7 +98,9 @@ export const registerRoomHandler = (socket, io) => {
     rooms.set(code, {
       hostId: socket.user.id,
       mode: mode,
-      players: [{ id: socket.user.id, username: socket.user.username, correctCount: 0 }],
+      players: [
+        { id: socket.user.id, username: socket.user.username, correctCount: 0, finishTime: null },
+      ],
     });
     socket.join(code);
 
@@ -161,6 +163,7 @@ export const registerRoomHandler = (socket, io) => {
         id: socket.user.id,
         username: socket.user.username,
         correctCount: 0,
+        finishTime: null,
       });
 
       clearTimeout(room.timerId);
@@ -275,6 +278,10 @@ export const registerRoomHandler = (socket, io) => {
       return;
     }
 
+    if (player.finishTime) {
+      return;
+    }
+
     if (!room.startAt) {
       return;
     }
@@ -301,6 +308,10 @@ export const registerRoomHandler = (socket, io) => {
     }
 
     player.correctCount = correctCount;
+
+    if (correctCount === roomPassage.length) {
+      player.finishTime = Date.now() - room.startAt;
+    }
 
     io.to(roomCode).emit("room_updated", roomState(room));
   });
