@@ -25,3 +25,7 @@ export const startRace = () => {
 export const sendProgress = (correctCount, mistakes) => {
   socket.emit("race_progress", correctCount, mistakes);
 };
+
+export const raceAgain = () => {
+  return socket.emitWithAck("race_again");
+};

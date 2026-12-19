@@ -1098,6 +1098,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* what happens next: the host's button, or who the others are waiting for */
+.kr3 .kr3-rm-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.5rem;
+  margin-top: 1.6rem;
+}
+
+.kr3 .kr3-rm-race:not(.is-done) .kr3-rm-next {
+  display: none;
+}
+
+.kr3 .kr3-rm-next-text {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* the winner: a taller row with the chequered flag at its end */
 .kr3 .kr3-rm-row.is-first {
   background:

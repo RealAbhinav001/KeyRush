@@ -348,7 +348,7 @@ export const registerRoomHandler = (socket, io) => {
     if (!room) {
       callback({
         status: false,
-        error: "ROOM_NOT_FOUND",
+        error: "NOT_IN_ROOM",
       });
       return;
     }

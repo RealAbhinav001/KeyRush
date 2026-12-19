@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router";
 import { socket } from "../api/socket";
-import { joinRoom, startRace, getClockOffset, sendProgress } from "../api/room";
+import { joinRoom, startRace, getClockOffset, sendProgress, raceAgain } from "../api/room";
 
 import { useSelector } from "react-redux";
 import RaceCar from "./raceCar";
@@ -27,6 +27,7 @@ const PlayerScreen = () => {
   const [offsetTime, setOffSetTime] = useState(null);
   const [remainingTime, setRemainingTime] = useState(null);
   const [userText, setUserText] = useState("");
+  const [tryAgain, setTryAgain] = useState(false);
   const params = useParams();
   const navigate = useNavigate();
   const textRef = useRef(null);
@@ -174,6 +175,21 @@ const PlayerScreen = () => {
     setUserText(value);
   };
 
+  const handleRaceAgain = async () => {
+    if (tryAgain) return;
+
+    try {
+      setTryAgain(true);
+      setRaceError(null);
+      const data = await raceAgain();
+      if (data.status === false) {
+        setRaceError(data.error);
+      }
+    } finally {
+      setTryAgain(false);
+    }
+  };
+
   const finishPlayers = players
     .filter((play) => play.finishTime !== null)
     .sort((a, b) => a.finishTime - b.finishTime);
@@ -191,6 +207,11 @@ const PlayerScreen = () => {
   };
   const liveryOf = (id) => LIVERIES[players.findIndex((p) => p.id === id) % LIVERIES.length];
   const myPlace = finishPlayers.findIndex((play) => play.id === userId) + 1;
+  let nextText = null;
+  if (myPlace > 0 && finishPlayers.length < players.length)
+    nextText = "Waiting for the others to finish.";
+  else if (myPlace > 0 && !iAmHost)
+    nextText = `Waiting for ${host?.username ?? "the host"} to start another race.`;
   let resultTitle = "Already home";
   if (myPlace === 1) resultTitle = players.length > 1 ? "You win!" : "You made it!";
   else if (myPlace > 1) resultTitle = `You finished P${myPlace}`;
@@ -375,6 +396,24 @@ const PlayerScreen = () => {
                     </li>
                   ))}
                 </ol>
+                <div className="kr3-rm-next">
+                  {userId === hostId && players.every((play) => play.finishTime !== null) && (
+                    <button
+                      className="kr3-lb-create kr3-rm-go"
+                      onClick={handleRaceAgain}
+                      disabled={tryAgain}
+                      type="button"
+                    >
+                      {tryAgain ? "Clearing the track…" : "Race again"}
+                    </button>
+                  )}
+                  {nextText && <p className="kr3-rm-next-text">{nextText}</p>}
+                  {raceError && (
+                    <p className="kr3-lb-error" role="alert">
+                      {errorText(raceError)}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </section>
