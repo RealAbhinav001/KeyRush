@@ -574,6 +574,105 @@
   }
 }
 
+/* after GO the lights are done: "GO" flashes over the track and fades, so nothing moves while typing */
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-sky {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-top: 2.4rem;
+  pointer-events: none;
+  text-shadow: 0 0 1.5rem var(--night);
+  animation: kr3-rm-sky-out 450ms ease 900ms forwards;
+}
+
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-gantry,
+.kr3 .kr3-rm-scene.is-racing .kr3-rm-status {
+  display: none;
+}
+
+@keyframes kr3-rm-sky-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- the race track: one lane per player, finish line on the right ---------- */
+.kr3 .kr3-rm-lanes {
+  --flag: 0.6rem;
+  position: relative;
+  margin: 0 0 1.6rem;
+  padding: 0 calc(3 * var(--flag) + 0.5rem) 0 0.5rem;
+  list-style: none;
+  background:
+    conic-gradient(var(--text) 25%, #05060a 0 50%, var(--text) 0 75%, #05060a 0) 100% 0 /
+      calc(2 * var(--flag)) calc(2 * var(--flag)) repeat-y,
+    #090b12;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.kr3 .kr3-rm-lane {
+  position: relative;
+  padding: 0.5rem 0;
+}
+
+.kr3 .kr3-rm-lane + .kr3-rm-lane {
+  border-top: 2px dashed rgba(238, 241, 247, 0.16);
+}
+
+.kr3 .kr3-rm-run {
+  position: relative;
+  display: block;
+  height: 2rem;
+}
+
+/* --done goes from 0 to 1; one update per second, so the car glides for one second */
+.kr3 .kr3-rm-racer,
+.kr3 .kr3-rm-trail {
+  position: absolute;
+  top: 0;
+  left: calc(var(--done) * 100%);
+  transition:
+    left 1s linear,
+    transform 1s linear;
+}
+
+.kr3 .kr3-rm-racer {
+  max-width: 45%;
+  padding: 0.1rem 0.75rem 0.15rem;
+  overflow: hidden;
+  background: var(--text);
+  color: var(--ink);
+  border-radius: 5px;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(calc(var(--done) * -100%)) skewX(-12deg);
+}
+
+.kr3 .kr3-rm-trail {
+  top: 50%;
+  left: 0;
+  width: calc(var(--done) * 100%);
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(238, 241, 247, 0.55));
+  transform: translateY(-50%);
+  transition: width 1s linear;
+}
+
+.kr3 .kr3-rm-lane.is-you .kr3-rm-racer {
+  background: var(--purple);
+  color: #fff;
+}
+
+.kr3 .kr3-rm-lane.is-you .kr3-rm-trail {
+  background: linear-gradient(90deg, transparent, var(--purple));
+}
+
 .kr3 .kr3-rm-race-head {
   display: flex;
   flex-wrap: wrap;
@@ -1044,7 +1143,9 @@
   .kr3-rm-veil,
   .kr3-rm-race,
   .kr3-rm-clock span,
-  .kr3 .kr3-rm-passage .is-next {
+  .kr3 .kr3-rm-passage .is-next,
+  .kr3 .kr3-rm-racer,
+  .kr3 .kr3-rm-trail {
     animation: none !important;
     transition: none !important;
   }

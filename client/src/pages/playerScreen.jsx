@@ -148,6 +148,7 @@ const PlayerScreen = () => {
     if (isCounting) return remainingTime !== null && Math.abs(i - 2) >= remainingTime - 1;
     return i < filled;
   };
+  const wordCount = passage ? passage.text.trim().split(/\s+/).length : 0;
   let status;
   if (isRacing) status = "Lights out.";
   else if (isCounting) status = "Hands on the keys. Go when the lights go out.";
@@ -220,12 +221,29 @@ const PlayerScreen = () => {
 
         {passage && remainingTime === 0 ? (
           <section className="kr3-rm-race" aria-labelledby="rm-race-title" data-start-at={startAt}>
+            <ol className="kr3-rm-lanes" aria-label="Race track">
+              {players.map((play) => (
+                <li
+                  key={play.id}
+                  className={`kr3-rm-lane${play.id === userId ? " is-you" : ""}`}
+                  style={{ "--done": play.correctCount / passage.text.length }}
+                >
+                  <span className="kr3-rm-run">
+                    <span className="kr3-rm-trail" aria-hidden="true" />
+                    <span className="kr3-rm-racer">{play.username}</span>
+                  </span>
+                  <span className="kr3-sr">
+                    {play.correctCount} of {passage.text.length} letters
+                  </span>
+                </li>
+              ))}
+            </ol>
             <header className="kr3-rm-race-head">
               <h2 id="rm-race-title" className="kr3-rm-race-title">
                 Your passage
               </h2>
               <span className="kr3-rm-race-mode">{passage.mode}</span>
-              <span className="kr3-rm-race-len">{passage.text.length} characters</span>
+              <span className="kr3-rm-race-len">{wordCount} words</span>
             </header>
             <label className="kr3-rm-typing">
               <textarea
@@ -272,12 +290,6 @@ const PlayerScreen = () => {
             <p id="rm-passage-text" className="kr3-sr">
               {passage.text}
             </p>
-            {players.map((play) => (
-              <div className="playerContainer" key={play.id}>
-                <p>Username:{play.username}</p>
-                <p>Correct Words:{play.correctCount}</p>
-              </div>
-            ))}
           </section>
         ) : (
           <div className="kr3-rm-track">
