@@ -336,4 +336,56 @@ export const registerRoomHandler = (socket, io) => {
 
     io.to(roomCode).emit("room_updated", roomState(room));
   });
+
+  socket.on("race_again", (callback) => {
+    if (typeof callback !== "function") {
+      return;
+    }
+
+    const roomCode = [...socket.rooms].find((id) => id !== socket.id);
+
+    const room = rooms.get(roomCode);
+    if (!room) {
+      callback({
+        status: false,
+        error: "ROOM_NOT_FOUND",
+      });
+      return;
+    }
+
+    if (room.hostId !== socket.user.id) {
+      callback({
+        status: false,
+        error: "NOT_HOST",
+      });
+      return;
+    }
+
+    const everyoneFinished = room.players.every((play) => play.finishTime !== null);
+    if (!everyoneFinished) {
+      callback({
+        status: false,
+        error: "RACE_NOT_FINISHED",
+      });
+      return;
+    }
+
+    room.isStarted = false;
+    room.passage = null;
+    room.startAt = null;
+
+    for (const player of room.players) {
+      player.correctCount = 0;
+      player.mistakes = 0;
+      player.finishTime = null;
+      player.wpm = null;
+      player.accuracy = null;
+    }
+
+    io.to(roomCode).emit("room_updated", roomState(room));
+
+    callback({
+      status: true,
+    });
+  });
 };
