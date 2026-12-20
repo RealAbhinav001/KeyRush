@@ -4,6 +4,7 @@ import { refreshToken, getMe } from "./api/auth.js";
 import { signedIn, signedOut } from "./features/auth/authSlice.js";
 import { useDispatch, useSelector } from "react-redux";
 import BootScreen from "./components/BootScreen.jsx";
+import GameCanvas from "./game/GameCanvas.jsx";
 import { socket } from "./api/socket.js";
 
 const App = () => {
@@ -36,7 +37,12 @@ const App = () => {
     restoreSession();
   }, [dispatch]);
 
-  return status === "checking" ? <BootScreen /> : <AppRoutes />;
+  return (
+    <>
+      <GameCanvas />
+      {status === "checking" ? <BootScreen /> : <AppRoutes />}
+    </>
+  );
 };
 
 export default App;
