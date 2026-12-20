@@ -1,11 +1,10 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import Landing from "../pages/Landing";
 import SignUp from "../pages/signup";
 import LogIn from "../pages/logIn";
 import Dashboard from "../pages/dashboard";
 import NotFound from "../pages/notFound";
 import ProtectedRoute from "../components/ProtectedRoute";
-import Lobby from "../pages/lobby";
 import PlayerScreen from "../pages/playerScreen";
 
 const AppRoutes = () => {
@@ -19,7 +18,8 @@ const AppRoutes = () => {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/lobby" element={<Lobby />} />
+        {/* the lobby is a part of the dashboard now */}
+        <Route path="/lobby" element={<Navigate to="/dashboard" replace />} />
         <Route path={`/room/:roomCode`} element={<PlayerScreen />} />
       </Route>
 

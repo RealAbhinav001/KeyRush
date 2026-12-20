@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import "../pages/landing.css";
+import "../styles/kit.css";
 import "./bootScreen.css";
 
 const BootScreen = () => {
@@ -14,16 +14,11 @@ const BootScreen = () => {
   }, []);
 
   return (
-    <div className="kr3 kr3-boot">
+    <div className="kr">
       {show && (
-        <div className="kr3-boot-inner" role="status">
-          <div className="kr3-boot-gantry" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <span key={n} className="kr3-boot-light" style={{ "--n": n }} />
-            ))}
-          </div>
-          <p>Checking your session…</p>
-        </div>
+        <p className="kr-boot" role="status">
+          Checking your session…
+        </p>
       )}
     </div>
   );
