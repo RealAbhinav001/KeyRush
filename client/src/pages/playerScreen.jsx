@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router";
 import { socket } from "../api/socket";
 import { joinRoom, startRace, getClockOffset, sendProgress, raceAgain } from "../api/room";
+import { wordPerMinutes } from "../utils/wpm.js";
+import { calculateAccuracy } from "../utils/accuracy.js";
 
 import { useSelector } from "react-redux";
 import Page from "../components/Page";
@@ -34,6 +36,8 @@ const PlayerScreen = () => {
   const [userText, setUserText] = useState("");
   const [tryAgain, setTryAgain] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
+  const [wpm, setWPM] = useState(0);
+  const [accuracy, setAccuracy] = useState(100);
   const params = useParams();
   const navigate = useNavigate();
   const textRef = useRef(null);
@@ -65,6 +69,8 @@ const PlayerScreen = () => {
       setUserText("");
       setRaceError(null);
       mistakeRef.current = 0;
+      setAccuracy(100);
+      setWPM(0);
     };
 
     const handleWifi = async () => {
@@ -195,6 +201,23 @@ const PlayerScreen = () => {
 
     return () => clearInterval(statusInterval);
   }, [remainingTime]);
+
+  useEffect(() => {
+    if (remainingTime !== 0) {
+      return;
+    }
+
+    const countInterval = setInterval(() => {
+      const time = Date.now() + offsetTime - startAt;
+
+      const words = wordPerMinutes(countRef.current, time);
+      const acc = calculateAccuracy(countRef.current, mistakeRef.current);
+      setWPM(words);
+      setAccuracy(acc);
+    }, PROGRESS_MS);
+
+    return () => clearInterval(countInterval);
+  }, [offsetTime, startAt, remainingTime]);
 
   const host = players.find((player) => player.id === hostId);
 
@@ -486,6 +509,16 @@ const PlayerScreen = () => {
           </p>
         ) : (
           <p className="kr-big">P{myPosition}</p>
+        )}
+        {isRacing && (
+          <div className="kr-live">
+            <p>
+              <b>{wpm}</b> WPM
+            </p>
+            <p>
+              <b>{accuracy}%</b> accuracy
+            </p>
+          </div>
         )}
         <div className="kr-kerb" aria-hidden="true">
           <i style={{ width: `${(myCar?.done ?? 0) * 100}%` }} />
