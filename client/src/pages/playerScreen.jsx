@@ -38,6 +38,7 @@ const PlayerScreen = () => {
   const textRef = useRef(null);
   const countRef = useRef(0);
   const mistakeRef = useRef(0);
+  const startRef = useRef(null);
 
   const userId = useSelector((state) => state.auth.user?.id);
 
@@ -65,6 +66,28 @@ const PlayerScreen = () => {
       mistakeRef.current = 0;
     };
 
+    const handleWifi = async () => {
+      setJoinError(null);
+
+      const data = await joinRoom(params.roomCode);
+      if (data.status === false) {
+        setJoinError(data.error);
+        return;
+      }
+
+      if (data.startAt === startRef.current) {
+        sendProgress(countRef.current, mistakeRef.current);
+      }
+
+      if (data.startAt !== startRef.current) {
+        handleReset();
+        setPassage(data.passage);
+        setStartAt(data.startAt);
+      }
+    };
+
+    socket.io.on("reconnect", handleWifi);
+
     socket.on("race_starting", handleRace);
     socket.on("race_reset", handleReset);
 
@@ -72,6 +95,12 @@ const PlayerScreen = () => {
       setJoinError(null);
       const data = await joinRoom(params.roomCode);
       if (data.status === true) {
+        if (data.passage && data.startAt) {
+          setPassage(data.passage);
+          setStartAt(data.startAt);
+          setUserText(data.passage.text.slice(0, data.correctCount));
+          mistakeRef.current = data.mistakes;
+        }
         const time = await getClockOffset();
         setOffSetTime(time);
       }
@@ -84,10 +113,13 @@ const PlayerScreen = () => {
     joiningRoom();
 
     return () => {
-      socket.emit("leave_room");
+      if (window.location.pathname !== `/room/${params.roomCode}`) {
+        socket.emit("leave_room");
+      }
       socket.off("room_updated", roomUpdated);
       socket.off("race_starting", handleRace);
       socket.off("race_reset", handleReset);
+      socket.io.off("reconnect", handleWifi);
     };
   }, [params.roomCode]);
 
@@ -118,12 +150,17 @@ const PlayerScreen = () => {
       return;
     }
 
-    textRef.current.focus();
+    textRef.current?.focus();
+    textRef.current?.setSelectionRange(textRef.current.value.length, textRef.current.value.length);
   }, [remainingTime]);
 
   useEffect(() => {
     countRef.current = correctCount;
   }, [correctCount]);
+
+  useEffect(() => {
+    startRef.current = startAt;
+  }, [startAt]);
 
   useEffect(() => {
     if (!passage) {
