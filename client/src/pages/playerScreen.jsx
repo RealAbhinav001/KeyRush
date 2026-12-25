@@ -33,11 +33,13 @@ const PlayerScreen = () => {
   const [remainingTime, setRemainingTime] = useState(null);
   const [userText, setUserText] = useState("");
   const [tryAgain, setTryAgain] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const params = useParams();
   const navigate = useNavigate();
   const textRef = useRef(null);
   const countRef = useRef(0);
   const mistakeRef = useRef(0);
+  const startRef = useRef(null);
 
   const userId = useSelector((state) => state.auth.user?.id);
 
@@ -65,13 +67,49 @@ const PlayerScreen = () => {
       mistakeRef.current = 0;
     };
 
+    const handleWifi = async () => {
+      setJoinError(null);
+
+      const data = await joinRoom(params.roomCode);
+      if (data.status === false) {
+        setJoinError(data.error);
+        setReconnecting(false);
+        return;
+      }
+
+      if (data.startAt === startRef.current) {
+        sendProgress(countRef.current, mistakeRef.current);
+        setReconnecting(false);
+      }
+
+      if (data.startAt !== startRef.current) {
+        handleReset();
+        setPassage(data.passage);
+        setStartAt(data.startAt);
+        setReconnecting(false);
+      }
+    };
+
+    const handleDisconnect = () => {
+      setReconnecting(true);
+    };
+
+    socket.io.on("reconnect", handleWifi);
+
     socket.on("race_starting", handleRace);
     socket.on("race_reset", handleReset);
+    socket.on("disconnect", handleDisconnect);
 
     const joiningRoom = async () => {
       setJoinError(null);
       const data = await joinRoom(params.roomCode);
       if (data.status === true) {
+        if (data.passage && data.startAt) {
+          setPassage(data.passage);
+          setStartAt(data.startAt);
+          setUserText(data.passage.text.slice(0, data.correctCount));
+          mistakeRef.current = data.mistakes;
+        }
         const time = await getClockOffset();
         setOffSetTime(time);
       }
@@ -84,10 +122,14 @@ const PlayerScreen = () => {
     joiningRoom();
 
     return () => {
-      socket.emit("leave_room");
+      if (window.location.pathname !== `/room/${params.roomCode}`) {
+        socket.emit("leave_room");
+      }
       socket.off("room_updated", roomUpdated);
       socket.off("race_starting", handleRace);
       socket.off("race_reset", handleReset);
+      socket.io.off("reconnect", handleWifi);
+      socket.off("disconnect", handleDisconnect);
     };
   }, [params.roomCode]);
 
@@ -118,12 +160,17 @@ const PlayerScreen = () => {
       return;
     }
 
-    textRef.current.focus();
+    textRef.current?.focus();
+    textRef.current?.setSelectionRange(textRef.current.value.length, textRef.current.value.length);
   }, [remainingTime]);
 
   useEffect(() => {
     countRef.current = correctCount;
   }, [correctCount]);
+
+  useEffect(() => {
+    startRef.current = startAt;
+  }, [startAt]);
 
   useEffect(() => {
     if (!passage) {
@@ -306,6 +353,12 @@ const PlayerScreen = () => {
     </Link>
   );
 
+  const signal = reconnecting && (
+    <p className="kr-signal" role="status">
+      {phase === "race" ? "Reconnecting. Keep typing." : "Reconnecting…"}
+    </p>
+  );
+
   if (joinError)
     return (
       <Page home="/dashboard">
@@ -324,6 +377,7 @@ const PlayerScreen = () => {
   if (phase === "wait")
     return (
       <Page home="/dashboard" action={leave}>
+        {signal}
         <h1>
           <span className="kr-rm-label">Room code</span>
           <span className="kr-rm-code">{params.roomCode}</span>
@@ -351,6 +405,7 @@ const PlayerScreen = () => {
   if (phase === "done")
     return (
       <Page home="/dashboard" action={leave}>
+        {signal}
         <h1 className="kr-rm-result">P{myPlace}</h1>
         <p className="kr-rm-how" aria-live="polite">
           {resultText}
@@ -424,6 +479,7 @@ const PlayerScreen = () => {
       )}
 
       <div className="kr-dash">
+        {signal}
         {isCounting ? (
           <p className="kr-big" role="timer" aria-live="assertive">
             {remainingTime}

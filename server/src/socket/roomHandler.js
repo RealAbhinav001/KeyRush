@@ -5,10 +5,12 @@ import { wordPerMinutes } from "../utils/wordPerMinutes.js";
 import { calculateAccuracy } from "../utils/calculateAccuracy.js";
 
 const rooms = new Map();
+const timers = new Map();
 const MAX_PLAYERS = 5;
 const EMPTY_ROOM_GRACE_MS = 10000;
 const COUNTDOWN_MS = 3000;
 const MAX_LETTERS_PER_SECOND = 25;
+const MAX_PLAYER_TIME = 30000;
 
 const isInAnyRoom = (id) => {
   for (const value of rooms.values()) {
@@ -24,7 +26,39 @@ const roomState = (room) => {
   return { players: room.players, hostId: room.hostId };
 };
 
-const handleLeave = (socket, io) => {
+const removePlayer = (roomCode, socket, io) => {
+  if (!roomCode) {
+    return;
+  }
+
+  const room = rooms.get(roomCode);
+
+  if (!room) {
+    return;
+  }
+
+  const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
+
+  if (socket.user.id === room.hostId) {
+    if (newPlayer.length !== 0) {
+      room.hostId = newPlayer[0].id;
+    }
+  }
+
+  room.players = newPlayer;
+
+  if (room.players.length !== 0) {
+    io.to(roomCode).emit("room_updated", roomState(room));
+  } else {
+    const timerId = setTimeout(() => {
+      rooms.delete(roomCode);
+    }, EMPTY_ROOM_GRACE_MS);
+
+    rooms.set(roomCode, { ...room, timerId: timerId });
+  }
+};
+
+const handleLeave = (socket, io, isLeaving) => {
   const roomCode = [...socket.rooms].find((id) => id !== socket.id);
   if (!roomCode) {
     return;
@@ -48,25 +82,17 @@ const handleLeave = (socket, io) => {
     return;
   }
 
-  const newPlayer = room.players.filter((play) => play.id !== socket.user.id);
+  if (!isLeaving && room.isStarted) {
+    const timerID = setTimeout(() => {
+      removePlayer(roomCode, socket, io);
+      timers.delete(socket.user.id);
+    }, MAX_PLAYER_TIME);
+    timers.set(socket.user.id, timerID);
 
-  if (socket.user.id === room.hostId) {
-    if (newPlayer.length !== 0) {
-      room.hostId = newPlayer[0].id;
-    }
+    return;
   }
 
-  room.players = newPlayer;
-
-  if (room.players.length !== 0) {
-    io.to(roomCode).emit("room_updated", roomState(room));
-  } else {
-    const timerId = setTimeout(() => {
-      rooms.delete(roomCode);
-    }, EMPTY_ROOM_GRACE_MS);
-
-    rooms.set(roomCode, { ...room, timerId: timerId });
-  }
+  removePlayer(roomCode, socket, io);
 };
 
 export const registerRoomHandler = (socket, io) => {
@@ -181,6 +207,15 @@ export const registerRoomHandler = (socket, io) => {
 
       clearTimeout(room.timerId);
     }
+
+    const isTimer = timers.get(socket.user.id);
+
+    if (isTimer) {
+      clearTimeout(isTimer);
+      timers.delete(socket.user.id);
+    }
+
+    const player = room.players.find((play) => play.id === socket.user.id);
     socket.join(code);
 
     io.to(code).emit("room_updated", roomState(room));
@@ -188,16 +223,20 @@ export const registerRoomHandler = (socket, io) => {
     callback({
       status: true,
       message: "Joined",
+      passage: room.passage,
+      startAt: room.startAt,
+      correctCount: player.correctCount,
+      mistakes: player.mistakes,
     });
   });
 
   socket.on("disconnecting", () => {
-    handleLeave(socket, io);
+    handleLeave(socket, io, false);
   });
 
   socket.on("leave_room", () => {
     const code = [...socket.rooms].find((id) => id !== socket.id);
-    handleLeave(socket, io);
+    handleLeave(socket, io, true);
     socket.leave(code);
   });
 
