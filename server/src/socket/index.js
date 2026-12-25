@@ -3,6 +3,7 @@ import { unauthenticatedError } from "../utils/errors.js";
 import { verifyAccessToken } from "../utils/token.js";
 import { findAuthUser } from "../services/findAuthUser.js";
 import { registerRoomHandler } from "./roomHandler.js";
+import { socketLimiter } from "./socketLimiter.js";
 import logger from "../config/logger.js";
 
 export const setUpSocket = (httpServer) => {
@@ -34,6 +35,7 @@ export const setUpSocket = (httpServer) => {
   });
 
   io.on("connection", (socket) => {
+    socketLimiter(socket);
     registerRoomHandler(socket, io);
   });
 

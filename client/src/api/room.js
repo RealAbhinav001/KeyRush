@@ -23,6 +23,9 @@ export const startRace = () => {
 };
 
 export const sendProgress = (correctCount, mistakes) => {
+  if (!socket.connected) {
+    return;
+  }
   socket.emit("race_progress", correctCount, mistakes);
 };
 
