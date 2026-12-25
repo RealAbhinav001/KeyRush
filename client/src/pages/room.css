@@ -20,6 +20,16 @@
   font-size: clamp(2.8rem, 5.4vw, 5rem);
 }
 
+/* a yellow flag: the connection is gone, and we are trying again */
+.kr .kr-signal {
+  justify-self: start;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem 0.8rem;
+  background: var(--yellow);
+  color: var(--pit);
+  font-weight: 700;
+}
+
 /* ---------- race ---------- */
 /* here the picture matters more than the words: no shade */
 .kr-rm::before {
@@ -129,6 +139,7 @@
 }
 
 .kr-dash {
+  position: relative;
   width: min(66rem, 100%);
   margin: 0 auto;
 }
@@ -142,6 +153,13 @@
   line-height: 0.8;
   text-align: right;
   text-shadow: 0 2px 14px var(--night);
+}
+
+/* on the same line as your position, so nothing moves while you type */
+.kr-dash .kr-signal {
+  position: absolute;
+  top: 2.1rem;
+  left: 0;
 }
 
 .kr-kerb {
@@ -320,6 +338,10 @@
 
   .kr .kr-big {
     font-size: 3.6rem;
+  }
+
+  .kr-dash .kr-signal {
+    top: 0.6rem;
   }
 
   .kr-typing {

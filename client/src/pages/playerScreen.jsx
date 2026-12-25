@@ -33,6 +33,7 @@ const PlayerScreen = () => {
   const [remainingTime, setRemainingTime] = useState(null);
   const [userText, setUserText] = useState("");
   const [tryAgain, setTryAgain] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const params = useParams();
   const navigate = useNavigate();
   const textRef = useRef(null);
@@ -72,24 +73,32 @@ const PlayerScreen = () => {
       const data = await joinRoom(params.roomCode);
       if (data.status === false) {
         setJoinError(data.error);
+        setReconnecting(false);
         return;
       }
 
       if (data.startAt === startRef.current) {
         sendProgress(countRef.current, mistakeRef.current);
+        setReconnecting(false);
       }
 
       if (data.startAt !== startRef.current) {
         handleReset();
         setPassage(data.passage);
         setStartAt(data.startAt);
+        setReconnecting(false);
       }
+    };
+
+    const handleDisconnect = () => {
+      setReconnecting(true);
     };
 
     socket.io.on("reconnect", handleWifi);
 
     socket.on("race_starting", handleRace);
     socket.on("race_reset", handleReset);
+    socket.on("disconnect", handleDisconnect);
 
     const joiningRoom = async () => {
       setJoinError(null);
@@ -120,6 +129,7 @@ const PlayerScreen = () => {
       socket.off("race_starting", handleRace);
       socket.off("race_reset", handleReset);
       socket.io.off("reconnect", handleWifi);
+      socket.off("disconnect", handleDisconnect);
     };
   }, [params.roomCode]);
 
@@ -343,6 +353,12 @@ const PlayerScreen = () => {
     </Link>
   );
 
+  const signal = reconnecting && (
+    <p className="kr-signal" role="status">
+      {phase === "race" ? "Reconnecting. Keep typing." : "Reconnecting…"}
+    </p>
+  );
+
   if (joinError)
     return (
       <Page home="/dashboard">
@@ -361,6 +377,7 @@ const PlayerScreen = () => {
   if (phase === "wait")
     return (
       <Page home="/dashboard" action={leave}>
+        {signal}
         <h1>
           <span className="kr-rm-label">Room code</span>
           <span className="kr-rm-code">{params.roomCode}</span>
@@ -388,6 +405,7 @@ const PlayerScreen = () => {
   if (phase === "done")
     return (
       <Page home="/dashboard" action={leave}>
+        {signal}
         <h1 className="kr-rm-result">P{myPlace}</h1>
         <p className="kr-rm-how" aria-live="polite">
           {resultText}
@@ -461,6 +479,7 @@ const PlayerScreen = () => {
       )}
 
       <div className="kr-dash">
+        {signal}
         {isCounting ? (
           <p className="kr-big" role="timer" aria-live="assertive">
             {remainingTime}
